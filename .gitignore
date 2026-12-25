@@ -1,0 +1,7 @@
+core/target/
+build/
+tools/
+vendor/
+ios/VLoc.xcodeproj/xcuserdata/
+*.plist.local
+pairing.plist

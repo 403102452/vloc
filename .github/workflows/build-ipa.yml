@@ -1,0 +1,67 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build VLoc.ipa (arm64 unsigned)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Xcode
+        run: xcodebuild -version
+
+      - name: Setup Rust (aarch64-apple-ios)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - name: Build Rust static library (arm64)
+        run: ./scripts/build-rust-ios.sh
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Archive unsigned iOS app
+        env:
+          SKIP_RUST_BUILD: "1"
+        run: |
+          xcodebuild clean archive \
+            -project ios/VLoc.xcodeproj \
+            -scheme VLoc \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/VLoc.xcarchive" \
+            SKIP_RUST_BUILD=1 \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          rm -rf build/ipa build/VLoc.ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/VLoc.xcarchive/Products/Applications/VLoc.app build/ipa/Payload/
+          (cd build/ipa && zip -qr ../VLoc.ipa Payload)
+          ls -lh build/VLoc.ipa
+
+      - name: Upload VLoc.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VLoc-unsigned-ipa
+          path: build/VLoc.ipa
+          retention-days: 30
