@@ -8,6 +8,10 @@
 use std::{net::IpAddr, path::PathBuf, str::FromStr, sync::{Arc, Mutex}, time::Duration};
 
 use idevice::{
+    IdeviceService,
+    afc::opcode::AfcFopenMode,
+    house_arrest::HouseArrestClient,
+    installation_proxy::InstallationProxyClient,
     pairing_file::PairingFile,
     provider::{IdeviceProvider, TcpProvider},
     usbmuxd::{Connection, UsbmuxdAddr, UsbmuxdConnection},
@@ -42,9 +46,10 @@ async fn main() {
     let cmd = args.get(1).map(String::as_str).unwrap_or("");
     let r = match cmd {
         "pair" => pair(&args).await,
+        "push-pairing" => push_pairing(&args).await,
         "set" | "clear" => run(&args, cmd == "set").await,
         _ => {
-            eprintln!("用法:\n  vloc-cli pair <out.plist>\n  vloc-cli set <lat> <lon> [--gcj] [--ddi DIR] [--host IP --pairing FILE]\n  vloc-cli clear [--host IP --pairing FILE]");
+            eprintln!("用法:\n  vloc-cli pair <out.plist>\n  vloc-cli push-pairing [bundle_id]\n  vloc-cli set <lat> <lon> [--gcj] [--ddi DIR] [--host IP --pairing FILE]\n  vloc-cli clear [--host IP --pairing FILE]");
             Ok(())
         }
     };
@@ -64,6 +69,75 @@ async fn pair(args: &[String]) -> Result<(), String> {
     let bytes = pf.serialize().map_err(|e| e.to_string())?;
     std::fs::write(out, bytes).map_err(|e| e.to_string())?;
     println!("✅ 配对文件已保存: {out}\n   UDID: {}\n   通过 AirDrop / 文件 App 发送到手机，在 App 里导入即可。", dev.udid);
+    Ok(())
+}
+
+async fn push_pairing(args: &[String]) -> Result<(), String> {
+    let mut mux = UsbmuxdConnection::default().await.map_err(|e| e.to_string())?;
+    let devs = mux.get_devices().await.map_err(|e| e.to_string())?;
+    let dev = devs.iter().find(|d| d.connection_type == Connection::Usb).ok_or("未发现 USB 设备")?;
+    let mut pf = mux
+        .get_pair_record(&dev.udid)
+        .await
+        .map_err(|e| format!("读取配对记录失败: {e}"))?;
+    pf.udid = Some(dev.udid.clone());
+    let bytes = pf.serialize().map_err(|e| e.to_string())?;
+
+    let p = dev.to_provider(UsbmuxdAddr::default(), "vloc");
+    let bundle_id = if let Some(b) = args.get(2) {
+        b.clone()
+    } else {
+        let mut ip = InstallationProxyClient::connect(&p).await.map_err(|e| e.to_string())?;
+        let apps = ip.get_apps(Some("User"), None).await.map_err(|e| e.to_string())?;
+        let found = apps.iter().find(|(k, v)| {
+            k.to_lowercase().contains("vloc")
+                || v.as_dictionary()
+                    .and_then(|d| d.get("CFBundleDisplayName").or_else(|| d.get("CFBundleName")))
+                    .and_then(|s| s.as_string())
+                    .map(|s| s.contains("虚拟定位") || s.eq_ignore_ascii_case("VLoc"))
+                    .unwrap_or(false)
+        });
+        if let Some((k, _)) = found {
+            k.clone()
+        } else {
+            let has_sidestore = apps.keys().any(|k| k.to_lowercase().contains("sidestore"));
+            return Err(format!(
+                "手机上未找到 VLoc 应用（SideStore 已安装: {has_sidestore}）"
+            ));
+        }
+    };
+    println!("找到应用: {bundle_id}");
+
+    let ha = HouseArrestClient::connect(&p).await.map_err(|e| e.to_string())?;
+    match ha.vend_container(&bundle_id).await {
+        Ok(mut afc) => {
+            let _ = afc.mk_dir("/Library").await;
+            let _ = afc.mk_dir("/Library/Application Support").await;
+            let mut f = afc
+                .open("/Library/Application Support/pairing.plist", AfcFopenMode::WrOnly)
+                .await
+                .map_err(|e| e.to_string())?;
+            f.write_entire(&bytes).await.map_err(|e| e.to_string())?;
+            f.close().await.map_err(|e| e.to_string())?;
+            let _ = afc.mk_dir("/Documents").await;
+            if let Ok(mut f2) = afc.open("/Documents/pairing.plist", AfcFopenMode::WrOnly).await {
+                let _ = f2.write_entire(&bytes).await;
+                let _ = f2.close().await;
+            }
+            println!("✅ 已直接写入 App 沙箱 (/Library/Application Support/pairing.plist)，打开“虚拟定位”即可直接使用！");
+        }
+        Err(_) => {
+            let ha2 = HouseArrestClient::connect(&p).await.map_err(|e| e.to_string())?;
+            let mut afc = ha2.vend_documents(&bundle_id).await.map_err(|e| e.to_string())?;
+            let mut f = afc
+                .open("/Documents/pairing.plist", AfcFopenMode::WrOnly)
+                .await
+                .map_err(|e| e.to_string())?;
+            f.write_entire(&bytes).await.map_err(|e| e.to_string())?;
+            f.close().await.map_err(|e| e.to_string())?;
+            println!("✅ 已写入“我的 iPhone → 虚拟定位 → pairing.plist”，在 App 设置中导入即可！");
+        }
+    }
     Ok(())
 }
 

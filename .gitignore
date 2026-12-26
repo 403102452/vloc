@@ -1,5 +1,6 @@
 core/target/
 build/
+dist/
 tools/
 vendor/
 ios/VLoc.xcodeproj/xcuserdata/

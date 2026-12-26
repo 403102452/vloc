@@ -32,7 +32,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(not(target_os = "ios"))'.dependencies]
-idevice = { git = "https://github.com/jkcoxson/idevice.git", rev = "49e95846aede47a819177fcd51fcfbf92f1087a1", default-features = false, features = ["usbmuxd"] }
+idevice = { git = "https://github.com/jkcoxson/idevice.git", rev = "49e95846aede47a819177fcd51fcfbf92f1087a1", default-features = false, features = ["usbmuxd", "house_arrest", "installation_proxy", "afc"] }
 tokio = { version = "1", features = ["rt-multi-thread", "signal"] }
 
 [profile.release]

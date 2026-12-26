@@ -130,7 +130,7 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(engine.status.message)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(4)
                 if let lat = engine.status.lat, let lon = engine.status.lon {
                     Text(String(format: "已注入 WGS-84：%.6f, %.6f", lat, lon))
                         .font(.caption2.monospaced()).foregroundStyle(.tertiary)
