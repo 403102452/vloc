@@ -26,7 +26,7 @@
   ```text
   https://raw.githubusercontent.com/FCharles-Wy/vloc/main/source.json
   ```
-- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 最新版本 `0.1.3 (4)` · 架构 `arm64` · 最低系统 `iOS 17.0`
+- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 最新版本 `v0.1.4` · 架构 `arm64` · 最低系统 `iOS 17.0`
 
 **签名安装方式（任选其一）**：
 - **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
@@ -89,14 +89,10 @@ cd core && cargo build --release
 
 已安装过本应用的手机**后续升级完全不需要连接电脑**，只要使用相同签名工具直接覆盖安装，**沙箱内的 `rp_pairing.plist` 配对凭据与已下载的 `DDI` 镜像会自动完整保留**：
 
-- **方式一：App 端内自动检测 + 一键唤起更新（v0.1.2+ 内置）**
-  App 启动时会自动检测新版本并在地图顶部弹出「发现新版本」横幅，点击 **「一键更新」** 即可直接唤起手机上的 **SideStore / Feather / AltStore** 自动拉取新版 `VLoc.ipa` 完成重签覆盖升级。
-- **方式二：订阅软件源自动接收更新推送（推荐）**
-  在手机上的 **SideStore / Feather / AltStore / ESign**「软件源（Sources）」中添加本仓库源链接（或在 App `设置 → 6. 免电脑无线更新` 中点击一键添加）：
-  ```text
-  https://raw.githubusercontent.com/FCharles-Wy/vloc/main/source.json
-  ```
-  每次仓库发布新版本 Tag 时，GitHub Actions 会自动构建 IPA 并更新 `source.json`，你的签名器会自动显示更新红点，点一下「Update」即可升级。
+- **方式一：App 端内一键更新**
+  有新版本时，App 顶部会自动弹出提示条，点击 **「更新」** 即可自动跳转签名工具覆盖升级（或在 `设置 → 6. 软件更新` 中点「检查更新」）。
+- **方式二：订阅软件源自动推送**
+  在 App `设置 → 6. 软件更新` 中点一次 **「添加自动更新源」**，后续发版会自动在 SideStore / Feather 中提示更新。
 - **附：Clash Mi 回环配置更新**
   若后续 `vpn/loopback.yaml` 有优化，无需重装 App，直接在 Clash Mi 配置卡片上点击 **「更新」** 即可同步。
 

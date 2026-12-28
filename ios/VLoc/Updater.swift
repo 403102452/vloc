@@ -6,10 +6,11 @@ struct ReleaseUpdate: Equatable {
     let version: String
     let notes: String
     let ipaURL: String
-    let releasePageURL: String
 }
 
-/// 端内免电脑无线更新管理器（双通道高可用检测 + SideStore / Feather / AltStore 一键唤起覆盖升级）
+/// 端内极简无线更新管理器：
+/// - 启动静默检测（仅识别真实包含 .ipa 的有效版本，杜绝误报）；
+/// - 一键更新：优先唤起 SideStore 免电脑覆盖升级，未安装时自动回退浏览器直链下载。
 @MainActor
 final class AppUpdater: ObservableObject {
     static let shared = AppUpdater()
@@ -17,7 +18,6 @@ final class AppUpdater: ObservableObject {
     static let sourceJSONURL = "https://raw.githubusercontent.com/FCharles-Wy/vloc/main/source.json"
     static let githubLatestAPI = "https://api.github.com/repos/FCharles-Wy/vloc/releases/latest"
     static let fallbackIPAURL = "https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa"
-    static let releasesPageURL = "https://github.com/FCharles-Wy/vloc/releases/latest"
 
     @Published var availableUpdate: ReleaseUpdate?
     @Published var isChecking = false
@@ -27,11 +27,7 @@ final class AppUpdater: ObservableObject {
     private var didAutoCheck = false
 
     var currentVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.1.0"
-    }
-
-    var currentBuild: String {
-        (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "1"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.1.4"
     }
 
     var shouldShowBanner: Bool {
@@ -53,10 +49,9 @@ final class AppUpdater: ObservableObject {
     func checkForUpdates(manual: Bool = true) async {
         guard !isChecking else { return }
         isChecking = true
-        if manual { checkMessage = "正在检查新版本…" }
+        if manual { checkMessage = "正在检查更新…" }
         defer { isChecking = false }
 
-        // 优先读取静态 source.json（无 API 速率限制），失败则回退 GitHub Releases API
         var fetched = await fetchFromSourceJSON()
         if fetched == nil {
             fetched = await fetchFromGitHubAPI()
@@ -64,7 +59,7 @@ final class AppUpdater: ObservableObject {
 
         guard let candidate = fetched else {
             if manual {
-                checkMessage = "暂无法连接更新源，请检查网络或直接打开 Releases 下载"
+                checkMessage = "暂时无法连接更新服务，请稍后再试"
             }
             return
         }
@@ -78,55 +73,26 @@ final class AppUpdater: ObservableObject {
         } else {
             availableUpdate = nil
             if manual {
-                checkMessage = "当前已是最新版本 (v\(currentVersion))"
+                checkMessage = "当前已是最新版本 v\(currentVersion)"
             }
         }
     }
 
-    // MARK: - 一键无线更新与添加软件源（无需连接电脑，覆盖安装自动保留沙箱配对文件与 DDI）
-
-    func installViaSideStore() {
+    /// 极简一键更新：优先跳 SideStore 自动重签覆盖，未装 SideStore 则直接下载 IPA
+    func installLatest() {
         let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
         openScheme("sidestore://install?url=\(Self.encode(ipa))", fallbackURL: ipa)
     }
 
-    func installViaFeather() {
-        let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
-        openScheme("feather://install?url=\(Self.encode(ipa))", fallbackURL: ipa)
-    }
-
-    func installViaAltStore() {
-        let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
-        openScheme("altstore://install?url=\(Self.encode(ipa))", fallbackURL: ipa)
-    }
-
-    func downloadIPADirectly() {
-        let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
-        if let url = URL(string: ipa) {
-            UIApplication.shared.open(url)
-        }
-    }
-
-    func addSourceToSideStore() {
+    /// 一键订阅自动更新源（未装 SideStore 时自动复制源链接到剪贴板）
+    func subscribeAutoUpdate() {
         openScheme(
             "sidestore://source?url=\(Self.encode(Self.sourceJSONURL))",
             fallbackCopy: Self.sourceJSONURL
         )
     }
 
-    func addSourceToAltStore() {
-        openScheme(
-            "altstore://source?url=\(Self.encode(Self.sourceJSONURL))",
-            fallbackCopy: Self.sourceJSONURL
-        )
-    }
-
-    func copySourceURL() {
-        UIPasteboard.general.string = Self.sourceJSONURL
-        checkMessage = "已复制软件源链接，可粘贴至 SideStore / Feather / ESign"
-    }
-
-    // MARK: - 内部请求与版本比对
+    // MARK: - 内部请求与版本校验
 
     private func openScheme(_ raw: String, fallbackURL: String? = nil, fallbackCopy: String? = nil) {
         guard let url = URL(string: raw) else { return }
@@ -134,11 +100,11 @@ final class AppUpdater: ObservableObject {
             guard !ok else { return }
             Task { @MainActor in
                 if let fb = fallbackURL, let fbURL = URL(string: fb) {
-                    self?.checkMessage = "未检测到对应签名器，已转为浏览器直接下载 IPA"
+                    self?.checkMessage = "已转为浏览器下载最新版 VLoc.ipa"
                     UIApplication.shared.open(fbURL)
                 } else if let copy = fallbackCopy {
                     UIPasteboard.general.string = copy
-                    self?.checkMessage = "未检测到对应签名器，已自动复制软件源链接到剪贴板"
+                    self?.checkMessage = "已复制更新源链接，可粘贴到你的签名工具"
                 }
             }
         }
@@ -164,15 +130,17 @@ final class AppUpdater: ObservableObject {
         else { return nil }
 
         if let versions = app["versions"] as? [[String: Any]], let latest = versions.first,
-           let ver = latest["version"] as? String {
+           let ver = latest["version"] as? String,
+           let dl = latest["downloadURL"] as? String,
+           dl.lowercased().hasSuffix(".ipa") {
             let notes = (latest["localizedDescription"] as? String) ?? ""
-            let dl = (latest["downloadURL"] as? String) ?? Self.fallbackIPAURL
-            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl, releasePageURL: Self.releasesPageURL)
+            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
         }
-        if let ver = app["version"] as? String {
+        if let ver = app["version"] as? String,
+           let dl = app["downloadURL"] as? String,
+           dl.lowercased().hasSuffix(".ipa") {
             let notes = (app["versionDescription"] as? String) ?? ""
-            let dl = (app["downloadURL"] as? String) ?? Self.fallbackIPAURL
-            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl, releasePageURL: Self.releasesPageURL)
+            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
         }
         return nil
     }
@@ -185,22 +153,22 @@ final class AppUpdater: ObservableObject {
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tag = json["tag_name"] as? String
+              let tag = json["tag_name"] as? String,
+              let assets = json["assets"] as? [[String: Any]]
         else { return nil }
 
-        let notes = (json["body"] as? String) ?? ""
-        let page = (json["html_url"] as? String) ?? Self.releasesPageURL
-        var ipa = Self.fallbackIPAURL
-        if let assets = json["assets"] as? [[String: Any]] {
-            for a in assets {
-                if let name = a["name"] as? String, name.lowercased().hasSuffix(".ipa"),
-                   let dl = a["browser_download_url"] as? String {
-                    ipa = dl
-                    break
-                }
+        // 仅采纳真实包含 .ipa 附件的 Release，防止误报非 iOS 版本
+        var matchedIPA: String?
+        for a in assets {
+            if let name = a["name"] as? String, name.lowercased().hasSuffix(".ipa"),
+               let dl = a["browser_download_url"] as? String {
+                matchedIPA = dl
+                break
             }
         }
-        return ReleaseUpdate(version: Self.cleanTag(tag), notes: notes, ipaURL: ipa, releasePageURL: page)
+        guard let ipa = matchedIPA else { return nil }
+        let notes = (json["body"] as? String) ?? ""
+        return ReleaseUpdate(version: Self.cleanTag(tag), notes: notes, ipaURL: ipa)
     }
 
     static func cleanTag(_ raw: String) -> String {

@@ -48,7 +48,7 @@ struct ContentView: View {
         .task { await updater.checkOnLaunch() }
     }
 
-    // MARK: 新版本免电脑一键更新横幅
+    // MARK: 新版本极简一键更新横幅
     private func updateBanner(_ up: ReleaseUpdate) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.down.circle.fill")
@@ -57,30 +57,16 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("发现新版本 v\(up.version)")
                     .font(.subheadline.weight(.semibold))
-                Text(up.notes.isEmpty ? "覆盖安装自动保留配对凭据与 DDI，无需连电脑" : up.notes)
+                Text("直接覆盖升级，保留原有配对配置")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Menu {
-                Button { updater.installViaSideStore() } label: {
-                    Label("通过 SideStore 免电脑更新", systemImage: "iphone.and.arrow.forward")
-                }
-                Button { updater.installViaFeather() } label: {
-                    Label("通过 Feather 免电脑更新", systemImage: "sparkles")
-                }
-                Button { updater.installViaAltStore() } label: {
-                    Label("通过 AltStore 更新", systemImage: "arrow.triangle.2.circlepath")
-                }
-                Divider()
-                Button { updater.downloadIPADirectly() } label: {
-                    Label("浏览器直接下载 VLoc.ipa", systemImage: "safari")
-                }
-            } label: {
-                Text("一键更新")
+            Button { updater.installLatest() } label: {
+                Text("更新")
                     .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(Color.blue, in: Capsule())
                     .foregroundStyle(.white)

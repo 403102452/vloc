@@ -61,45 +61,37 @@ struct SettingsView: View {
 
                 Section {
                     LabeledContent("当前版本") {
-                        Text("v\(updater.currentVersion) (\(updater.currentBuild))")
+                        Text("v\(updater.currentVersion)")
                             .font(.system(.body, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
-                    Button {
-                        Task { await updater.checkForUpdates(manual: true) }
-                    } label: {
-                        HStack {
-                            Text(updater.isChecking ? "正在检查更新…" : "立即检查更新")
-                            Spacer()
-                            if updater.isChecking { ProgressView() }
-                        }
-                    }
-                    .disabled(updater.isChecking)
-
                     if let up = updater.availableUpdate {
-                        Button { updater.installViaSideStore() } label: {
-                            Label("通过 SideStore 一键升级至 v\(up.version)", systemImage: "iphone.and.arrow.forward")
+                        Button { updater.installLatest() } label: {
+                            Label("升级到 v\(up.version)", systemImage: "arrow.down.circle.fill")
+                                .font(.body.weight(.semibold))
                         }
-                        Button { updater.installViaFeather() } label: {
-                            Label("通过 Feather 一键升级至 v\(up.version)", systemImage: "sparkles")
+                    } else {
+                        Button {
+                            Task { await updater.checkForUpdates(manual: true) }
+                        } label: {
+                            HStack {
+                                Text(updater.isChecking ? "正在检查更新…" : "检查更新")
+                                Spacer()
+                                if updater.isChecking { ProgressView() }
+                            }
                         }
-                        Button { updater.downloadIPADirectly() } label: {
-                            Label("浏览器直接下载 VLoc.ipa (v\(up.version))", systemImage: "arrow.down.circle")
-                        }
+                        .disabled(updater.isChecking)
                     }
 
-                    Button { updater.addSourceToSideStore() } label: {
-                        Label("一键添加 SideStore 软件源（自动推送更新）", systemImage: "bell.badge")
-                    }
-                    Button { updater.copySourceURL() } label: {
-                        Label("复制通用软件源链接（SideStore / Feather）", systemImage: "doc.on.doc")
+                    Button { updater.subscribeAutoUpdate() } label: {
+                        Label("添加自动更新源", systemImage: "bell.badge")
                     }
 
                     if let msg = updater.checkMessage {
                         Text(msg).font(.caption).foregroundStyle(.secondary)
                     }
-                } header: { Text("6. 免电脑无线更新") } footer: {
-                    Text("通过 SideStore / Feather 添加软件源或点击一键升级，可在手机端直接无线重签覆盖更新，原有 RPPairing 配对凭据与 DDI 镜像会自动保留，全程无需连接电脑。")
+                } header: { Text("6. 软件更新") } footer: {
+                    Text("有新版本时点击「升级」会自动跳转签名工具覆盖安装，原有配对凭据与 DDI 会自动保留。")
                 }
             }
             .navigationTitle("设置")
