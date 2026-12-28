@@ -1,6 +1,7 @@
 core/target/
 build/
-dist/
+dist/*
+!dist/VLoc.ipa
 tools/
 vendor/
 ios/VLoc.xcodeproj/xcuserdata/
