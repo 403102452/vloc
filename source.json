@@ -19,12 +19,20 @@
       "iconURL": "https://raw.githubusercontent.com/FCharles-Wy/vloc/main/ios/AppIcon.png",
       "tintColor": "#0066FF",
       "category": "utilities",
-      "version": "0.1.2",
-      "versionDate": "2026-12-28T11:50:00+08:00",
-      "versionDescription": "新增端内自动更新检测横幅与 SideStore / Feather / AltStore 免电脑一键覆盖升级；加固 Clash Mi 回环与多端口 RPPairing 握手容错。",
-      "downloadURL": "https://github.com/FCharles-Wy/vloc/releases/download/v0.1.2/VLoc.ipa",
-      "size": 1410000,
+      "version": "0.1.3",
+      "versionDate": "2026-12-28T05:13:59Z",
+      "versionDescription": "VLoc v0.1.3 自动构建发布：支持手机端 SideStore / Feather 免电脑无线覆盖升级（保留原有 RPPairing 配对凭据与 DDI）。",
+      "downloadURL": "https://github.com/FCharles-Wy/vloc/releases/download/v0.1.3/VLoc.ipa",
+      "size": 3244377,
       "versions": [
+        {
+          "version": "0.1.3",
+          "date": "2026-12-28T05:13:59Z",
+          "localizedDescription": "VLoc v0.1.3 自动构建发布：支持手机端 SideStore / Feather 免电脑无线覆盖升级（保留原有 RPPairing 配对凭据与 DDI）。",
+          "downloadURL": "https://github.com/FCharles-Wy/vloc/releases/download/v0.1.3/VLoc.ipa",
+          "size": 3244377,
+          "minOSVersion": "17.0"
+        },
         {
           "version": "0.1.2",
           "buildVersion": "3",
