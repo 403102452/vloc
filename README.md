@@ -21,9 +21,8 @@
 
 ### 1. 下载并安装 `VLoc.ipa`
 
-- **一键直链下载（免登录 GitHub）**：👉 [**点击下载最新版 VLoc.ipa（Releases）**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa) ｜ 仓库内置文件：[`dist/VLoc.ipa`](dist/VLoc.ipa)（全部版本见 [Releases](https://github.com/FCharles-Wy/vloc/releases)）
-- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 版本 `0.1.0 (1)` · 架构 `arm64` · 最低系统 `iOS 17.0`
-- **SHA-256（`dist/VLoc.ipa`）**：`039527ecf0b48edddd733994aa22bffecd25343d9d78eb2c8c5c58d82b03c52b`
+- **一键直链下载（免登录 GitHub）**：👉 [**点击下载最新版 VLoc.ipa（Releases）**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa) ｜ 历史归档见 [Releases](https://github.com/FCharles-Wy/vloc/releases)（仓库亦保留基础包 [`dist/VLoc.ipa`](dist/VLoc.ipa)）
+- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 最新版本 `0.1.1 (2)` · 架构 `arm64` · 最低系统 `iOS 17.0`
 
 **签名安装方式（任选其一）**：
 - **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
@@ -36,11 +35,12 @@
    > **为什么不直接提供 VPN 的 IPA？** VPN 依赖 Apple 的 `NetworkExtension` 权限，免费 Apple ID 无法侧载签名，因此需通过 App Store 官方免费应用加载回环配置（永不过期、不占 3 个侧载名额）。
    - **新用户推荐 — App Store 免费安装 [Clash Mi](https://apps.apple.com/app/clash-mi/id6744321968) + 导入本仓库回环配置**：
      1. 在 App Store 免费下载 **Clash Mi**；
-     2. 打开 Clash Mi → 导入配置 → 粘贴本仓库直链：
+     2. 打开 Clash Mi → **核心覆写 → TUN** → **关闭「覆写」**（设为不覆写，否则 Clash Mi 默认覆写会抹掉回环配置中的 `loopback-address: 10.7.0.1`）；
+     3. 进入 Clash Mi 配置页 → 导入配置 → 粘贴本仓库直链（已导入过的旧用户点击配置卡片上的 **更新** 即可拉取最新配置）：
         ```text
         https://raw.githubusercontent.com/FCharles-Wy/vloc/main/vpn/loopback.yaml
         ```
-     3. 选中 `loopback.yaml` 并打开连接开关（允许添加 VPN 配置）；同时**保持手机 Wi-Fi 开启**。
+     4. 选中 `loopback.yaml` 并打开连接开关（允许添加 VPN 配置）；同时**保持手机 Wi-Fi 开启**。
    - **老用户已有 LocalDevVPN**：此前已下载过 **LocalDevVPN**（现已从 App Store 下架）的用户，直接打开保持 `Connected` 即可，无需再装 Clash Mi。
 3. **授予必要权限**：首次打开「虚拟定位」时：
    - 允许 **本地网络（Local Network）** 权限（必需，用于发现本机 `_remotepairing._tcp` 端口及访问 `10.7.0.1`）；
@@ -240,9 +240,10 @@ cp -R build/VLoc.xcarchive/Products/Applications/VLoc.app build/ipa/Payload/
 
 | 现象 / 提示信息 | 原因与解决办法 |
 |---|---|
-| `未扫描到 _remotepairing._tcp 端口` | 1. 确认 **LocalDevVPN** 已开启且状态为 `Connected`；<br>2. 确认手机 **Wi-Fi 已开启**（Bonjour 广播依赖局域网接口激活）；<br>3. 检查 `系统设置 → 隐私与安全性 → 本地网络` 中已开启「虚拟定位」开关。 |
-| `连不上 10.7.0.1` / `连接超时` | LocalDevVPN 未连接或被系统断开，重新打开 LocalDevVPN 点击 Connect；确认设置页中设备地址为 `10.7.0.1`、手动端口留空（使用自动 Bonjour 扫描）。 |
-| `配对凭据无效：请重新生成 RPPairing 配对文件` | 系统升级、重置信任或导入了旧版 Lockdown 配对文件导致 `InvalidHostID`；请用 `vloc-cli push-rppair` 重新生成 RPPairing 凭据。 |
+| `未扫描到 _remotepairing._tcp 端口` | 1. 确认 **Clash Mi（`loopback.yaml`）或 LocalDevVPN** 已开启连接；<br>2. 确认手机 **Wi-Fi 已开启**（Bonjour 广播依赖局域网接口激活）；<br>3. 检查 `系统设置 → 隐私与安全性 → 本地网络` 中已开启「虚拟定位」开关。 |
+| `10.7.0.1 回环连接被重置` / `ConnectionReset (os error 54)` | 1. **Clash Mi 用户头号原因**：未关闭 TUN 覆写导致 `loopback-address: 10.7.0.1` 被抹掉——进入 Clash Mi **「核心覆写 → TUN」关闭「覆写」**，点击配置更新 `loopback.yaml` 后重新开启 VPN；<br>2. **未导入配对凭据（首页右上角显示橙色 ⚠️）**：iOS 17.4~26 首次使用必须先通过电脑生成并导入 `rp_pairing.plist`（见上方第 3 步），导入成功后右上角会变为齿轮图标 `⚙️`。 |
+| `连不上 10.7.0.1` / `连接超时` | 回环 VPN 未连接或被系统后台断开，重新打开 Clash Mi / LocalDevVPN 开启连接；确认设置页中设备地址为 `10.7.0.1`、手动端口留空（使用自动 Bonjour 扫描）。 |
+| `未导入 RPPairing 配对文件` / `配对凭据无效` | 尚未导入 `rp_pairing.plist`，或系统升级、重置信任、误导入旧版 Lockdown 配对文件导致认证失败；请用 `vloc-cli push-rppair`（或复用 SideStore / StikDebug 生成的 RPPairing 文件）重新导入，必要时重启手机后重试。 |
 | `请在 设置→隐私与安全性 中开启开发者模式` | iOS 16+ 必须开启开发者模式并重启确认后，DDI 与 DVT 服务才会开放。 |
 | `开发者服务未就绪：请先在设置中下载开发者镜像 DDI` | 手机重启后 DDI 已卸载且本地尚未缓存镜像；请在 App「设置 → 3. 开发者镜像 DDI」点击下载（首次挂载时需保持手机可访问外网以完成 Apple TSS 签名）。 |
 | 模拟位置与国内地图选点相差几百米 | 请在 App「设置 → 4. 坐标纠偏」中确认已开启 **「中国区坐标纠偏 (GCJ-02 → WGS-84)」**；若手动输入的是纯 GPS `WGS-84` 原始坐标，则应关闭该开关。 |

@@ -1,6 +1,6 @@
 [package]
 name = "vloc_core"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 description = "On-device iOS location simulation core (iOS 17~27+ via LocalDevVPN + RPPairing)"

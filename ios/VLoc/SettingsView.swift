@@ -15,11 +15,11 @@ struct SettingsView: View {
                     Button(engine.hasRpPairing ? "重新导入 RPPairing 文件" : "导入 RPPairing 文件") { importing = true }
                     if let error { Text(error).font(.caption).foregroundStyle(.red) }
                 } header: { Text("1. RPPairing 凭据") } footer: {
-                    Text("iOS 17.4~27+ 独立模式使用 RPPairing 凭据。可用 Mac 端 `vloc-cli push-rppair` 自动写入，或导入 `rp_pairing.plist`；在 iOS 27 上也可直接返回点「开始虚拟定位」触发本机自动配对。")
+                    Text("iOS 17.4~27+ 独立模式需要 RPPairing 凭据（未导入时首页右上角显示橙色 ⚠️）。iOS 17.4~26 首次请用电脑端 `vloc-cli push-rppair` 自动写入或导入 `rp_pairing.plist`；iOS 27 可直接点「开始虚拟定位」触发本机自动配对。")
                 }
 
                 Section {
-                    row("LocalDevVPN", ok: nil, detail: "需保持 Connected")
+                    row("回环 VPN (Clash Mi / LocalDevVPN)", ok: nil, detail: "需保持已连接")
                     LabeledContent("设备地址") {
                         TextField("10.7.0.1", text: $engine.host)
                             .multilineTextAlignment(.trailing).keyboardType(.numbersAndPunctuation)
@@ -36,7 +36,7 @@ struct SettingsView: View {
                         }
                     }
                 } header: { Text("2. 回环 VPN 与端口") } footer: {
-                    Text("请确保 LocalDevVPN 已连接、开启 Wi-Fi，且在 设置→隐私与安全性→本地网络 中允许本 App。")
+                    Text("请保持 Clash Mi（导入 loopback.yaml 并在「核心覆写 → TUN」关闭覆写）或 LocalDevVPN 处于已连接状态，同时开启 Wi-Fi 并在 设置→隐私与安全性→本地网络 中允许本 App。")
                 }
 
                 Section {

@@ -224,15 +224,30 @@ async fn run_step<T, F>(
 where
     F: std::future::Future<Output = Result<T, IdeviceError>>,
 {
+    run_step_with(step, timeout, rx, target, fut, describe).await
+}
+
+async fn run_step_with<T, F, D>(
+    step: &'static str,
+    timeout: Duration,
+    rx: &mut mpsc::UnboundedReceiver<Cmd>,
+    target: &mut Option<(f64, f64)>,
+    fut: F,
+    describe_fn: D,
+) -> Result<T, StepErr>
+where
+    F: std::future::Future<Output = Result<T, IdeviceError>>,
+    D: FnOnce(&IdeviceError) -> String,
+{
     tokio::pin!(fut);
     let timer = tokio::time::sleep(timeout);
     tokio::pin!(timer);
     loop {
         tokio::select! {
-            res = &mut fut => return res.map_err(|e| StepErr::Failed { step, detail: describe(&e) }),
+            res = &mut fut => return res.map_err(|e| StepErr::Failed { step, detail: describe_fn(&e) }),
             _ = &mut timer => return Err(StepErr::Failed {
                 step,
-                detail: "连接超时：请确认 LocalDevVPN 已连接且开启了本 App 的“本地网络”权限".into(),
+                detail: "连接超时：请确认回环 VPN（Clash Mi / LocalDevVPN）已连接且开启了本 App 的“本地网络”权限".into(),
             }),
             c = rx.recv() => match c {
                 Some(Cmd::Set(a, b)) => *target = Some((a, b)),
@@ -260,47 +275,89 @@ async fn session_rppairing(
     if ports.is_empty() {
         return Err(StepErr::Failed {
             step: "1/5 端口发现",
-            detail: "未发现本机 _remotepairing._tcp 服务：请确认 LocalDevVPN 已连接、开启 Wi-Fi 并允许本地网络权限".into(),
+            detail: "未发现本机 _remotepairing._tcp 服务：请确认回环 VPN 已连接、开启 Wi-Fi 并允许本地网络权限".into(),
         });
     }
 
-    // 1. 读取或新建 RPPairing 文件
-    let mut rpf = match RpPairingFile::read_from_file(pairing_path).await {
-        Ok(f) => f,
-        Err(_) => RpPairingFile::generate(hostname),
+    // 1. 读取已导入的 RPPairing 文件；若尚不存在则临时生成（供支持本机直连首次配对的系统尝试）
+    let (mut rpf, has_saved_pairing) = match RpPairingFile::read_from_file(pairing_path).await {
+        Ok(f) => (f, true),
+        Err(_) => (RpPairingFile::generate(hostname), false),
     };
 
-    // 2. 依次尝试 Bonjour 发现的候选端口，找到本机监听的 remotepairingd
-    let mut connected: Option<(SocketAddr, TcpStream)> = None;
-    let mut last_err = String::new();
+    // 2. 依次尝试候选端口，并在同一循环内完成 RPPairing 首帧握手（attempt_pair_verify）以锁定本机真实端口。
+    //    Clash Mi (gvisor) 等用户态 TUN 栈会在本地先代答 TCP SYN-ACK（令 TcpStream::connect 假性成功），
+    //    若未关闭 TUN 覆写或排在前面的是局域网其他 Apple 设备的端口，首帧读写会立即收到 ConnectionReset (os error 54)。
+    //    将 attempt_pair_verify 放进循环可在假握手失败时自动继续尝试后续端口，避免提前 break。
+    let mut verified_rpc: Option<(SocketAddr, RemotePairingClient<RpPairingSocket<TcpStream>>)> = None;
+    let mut best_probe_err: Option<(u8, String)> = None;
+
     for &port in ports {
         let sa = SocketAddr::new(addr, port);
         step_msg(status, Phase::Connecting, format!("1/5 连接本机配对服务 ({sa})…"));
-        match run_step("1/5 TCP连接", Duration::from_secs(5), rx, target, async {
+        let stream = match run_step("1/5 TCP连接", Duration::from_secs(4), rx, target, async {
             TcpStream::connect(sa).await.map_err(IdeviceError::from)
         })
         .await
         {
-            Ok(s) => {
-                connected = Some((sa, s));
+            Ok(s) => s,
+            Err(StepErr::Failed { detail, .. }) => {
+                if best_probe_err.as_ref().is_none_or(|(rank, _)| *rank <= 1) {
+                    best_probe_err = Some((1, format!("{sa}: {detail}")));
+                }
+                continue;
+            }
+            Err(other) => return Err(other),
+        };
+
+        step_msg(status, Phase::Connecting, format!("1/5 校验本机回环握手 ({sa})…"));
+        let mut candidate = RemotePairingClient::new(RpPairingSocket::new(stream), hostname);
+        match run_step_with(
+            "1/5 回环握手",
+            Duration::from_secs(5),
+            rx,
+            target,
+            candidate.attempt_pair_verify(),
+            describe_loopback_probe,
+        )
+        .await
+        {
+            Ok(_) => {
+                verified_rpc = Some((sa, candidate));
                 break;
             }
-            Err(StepErr::Failed { detail, .. }) => last_err = format!("{sa}: {detail}"),
+            Err(StepErr::Failed { detail, .. }) => {
+                best_probe_err = Some((2, format!("{sa}: {detail}")));
+                continue;
+            }
             Err(other) => return Err(other),
         }
     }
-    let (rp_addr, rp_stream) = connected.ok_or_else(|| StepErr::Failed {
-        step: "1/5 TCP连接",
-        detail: if last_err.is_empty() { "无法连接任何候选端口".into() } else { last_err },
+
+    let (rp_addr, mut rpc) = verified_rpc.ok_or_else(|| {
+        let (rank, detail) = best_probe_err
+            .unwrap_or_else(|| (1, "无法连接任何候选端口".into()));
+        StepErr::Failed {
+            step: if rank >= 2 { "1/5 回环握手" } else { "1/5 TCP连接" },
+            detail,
+        }
     })?;
 
-    // 3. RPPairing 认证（若尚未配对会自动走配对流程并落盘保存）
+    // 3. RPPairing 凭据认证（此时已确认回环连通本机 remotepairingd；校验失败时回退尝试本机配对）
     step_msg(status, Phase::Connecting, "2/5 校验 RPPairing 凭据…");
-    let conn = RpPairingSocket::new(rp_stream);
-    let mut rpc = RemotePairingClient::new(conn, hostname);
-    run_step("2/5 RPPairing认证", Duration::from_secs(20), rx, target, async {
-        rpc.connect(&mut rpf, async || "000000".to_string()).await
-    })
+    run_step_with(
+        "2/5 RPPairing认证",
+        Duration::from_secs(20),
+        rx,
+        target,
+        async {
+            if rpc.validate_pairing(&mut rpf).await.is_err() {
+                rpc.pair(&mut rpf, async || "000000".to_string()).await?;
+            }
+            Ok(())
+        },
+        |e| describe_pairing_auth(e, has_saved_pairing),
+    )
     .await?;
     // 持久化配对文件（防止首次配对或密钥刷新未落盘）
     let _ = rpf.write_to_file(pairing_path).await;
@@ -599,14 +656,47 @@ pub async fn clear_once(provider: &dyn IdeviceProvider) -> Result<(), IdeviceErr
     }
 }
 
-pub fn describe(e: &IdeviceError) -> String {
-    let raw = match e {
+fn raw_error_string(e: &IdeviceError) -> String {
+    match e {
         IdeviceError::Socket(io) => format!("socket({:?}): {io}", io.kind()),
         other => format!("{other}"),
-    };
+    }
+}
+
+/// 1/5 回环首帧握手（attempt_pair_verify）错误诊断：
+/// 若 TCP 已连上但首包立刻收到 RST / EOF，典型原因是 Clash Mi 默认开启了 TUN 覆写抹掉了 loopback-address。
+pub fn describe_loopback_probe(e: &IdeviceError) -> String {
+    let raw = raw_error_string(e);
     let lower = raw.to_lowercase();
-    let hint = if lower.contains("refused") || lower.contains("unreachable") || lower.contains("timed out") || lower.contains("connectionreset") {
-        "连不上 10.7.0.1：请确认 LocalDevVPN 已连接且开启“本地网络”权限"
+    if lower.contains("connectionreset") || lower.contains("unexpectedeof") || lower.contains("brokenpipe") {
+        format!("10.7.0.1 回环连接被重置：若使用 Clash Mi，请在「核心覆写 → TUN」中关闭覆写并重连 VPN；若用 LocalDevVPN 请确认已 Connected（{raw}）")
+    } else {
+        describe(e)
+    }
+}
+
+/// 2/5 RPPairing 凭据认证错误诊断（此时已通过首帧握手确认回环隧道连通本机 remotepairingd）：
+/// 区分“尚未导入 rp_pairing.plist 且系统不支持免电脑首次自配对”与“已有配对凭据失效”。
+pub fn describe_pairing_auth(e: &IdeviceError, has_saved_pairing: bool) -> String {
+    let raw = raw_error_string(e);
+    if raw.contains("DeveloperMode") {
+        return format!("请在 设置→隐私与安全性 中开启开发者模式（{raw}）");
+    }
+    let hint = if !has_saved_pairing {
+        "未导入 RPPairing 配对文件（当前系统不支持免电脑首次自配对）：请先用电脑生成并导入 rp_pairing.plist"
+    } else {
+        "RPPairing 配对凭据无效或已过期：请重新生成并导入 rp_pairing.plist（若仍失败请重启手机后重试）"
+    };
+    format!("{hint}（{raw}）")
+}
+
+pub fn describe(e: &IdeviceError) -> String {
+    let raw = raw_error_string(e);
+    let lower = raw.to_lowercase();
+    let hint = if lower.contains("connectionreset") {
+        "连接被重置：若使用 Clash Mi 请在「核心覆写 → TUN」关闭覆写并重连，同时确认已导入有效的 RPPairing 配对文件"
+    } else if lower.contains("refused") || lower.contains("unreachable") || lower.contains("timed out") {
+        "连不上 10.7.0.1：请确认回环 VPN（Clash Mi / LocalDevVPN）已连接且开启“本地网络”权限"
     } else if lower.contains("pair") || raw.contains("InvalidHostID") {
         "配对凭据无效：请重新生成 RPPairing 配对文件"
     } else if raw.contains("DeveloperMode") {
@@ -617,4 +707,34 @@ pub fn describe(e: &IdeviceError) -> String {
         "连接中断"
     };
     format!("{hint}（{raw}）")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    #[test]
+    fn loopback_probe_reset_points_to_clash_mi_tun_overwrite() {
+        let err = IdeviceError::Socket(io::Error::new(
+            io::ErrorKind::ConnectionReset,
+            "Connection reset by peer (os error 54)",
+        ));
+        let msg = describe_loopback_probe(&err);
+        assert!(msg.contains("核心覆写 → TUN"));
+        assert!(msg.contains("ConnectionReset"));
+    }
+
+    #[test]
+    fn pairing_auth_distinguishes_missing_vs_expired_pairing_file() {
+        let err = IdeviceError::Socket(io::Error::new(
+            io::ErrorKind::ConnectionReset,
+            "Connection reset by peer (os error 54)",
+        ));
+        let missing_msg = describe_pairing_auth(&err, false);
+        assert!(missing_msg.contains("未导入 RPPairing 配对文件"));
+
+        let expired_msg = describe_pairing_auth(&err, true);
+        assert!(expired_msg.contains("配对凭据无效或已过期"));
+    }
 }
