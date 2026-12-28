@@ -9,7 +9,7 @@
 ## 核心特性
 
 - **手机端完全独立运行（iOS 17.4 ~ 27+）**：采用新一代 `_remotepairing._tcp` Bonjour 服务发现 + `RemotePairingClient` + `TLS-PSK CDTunnel` 用户态 TCP/IP 隧道协议栈，直连本机 `remotepairingd` 与 `RSD` 服务。
-- **现成 IPA 开箱即用**：仓库直接提供编译好的未签名安装包 [`dist/VLoc.ipa`](dist/VLoc.ipa)（arm64，约 1.4 MB），配合任意自签工具即可直接安装到手机。
+- **现成 IPA 开箱即用**：[GitHub Releases](https://github.com/FCharles-Wy/vloc/releases/latest) 直接提供编译好的未签名安装包 [**`VLoc.ipa`**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa)（arm64，约 1.3 MB），并内置本地回环配置文件 [`vpn/loopback.yaml`](vpn/loopback.yaml)，配合任意自签工具即可安装使用。
 - **Mac CLI 一键写沙箱**：配套 `vloc-cli push-rppair` 命令，USB 连接一次即可自动识别自签后的 App Bundle ID，生成 `rp_pairing.plist` 并直接写入手机 App 沙箱，省去手动传文件步骤。
 - **App 内置 DDI 下载与自动挂载**：支持在设置页一键下载 Personalized DDI 开发者磁盘镜像（约 20 MB），手机重启后通过 RSD 安全隧道自动向 Apple TSS 请求个性化签名并挂载。
 - **中国区地图厘米级纠偏**：内置 `GCJ-02 ⇄ WGS-84` 30 轮迭代反解算法（精度 `< 1e-7°`，约 1 cm），解决中国大陆地图选点直接注入 GPS 偏移数百米的问题。
@@ -21,11 +21,8 @@
 
 ### 1. 下载并安装 `VLoc.ipa`
 
-仓库已内置最新构建的未签名真机安装包：
-
-- **文件路径**：[`dist/VLoc.ipa`](dist/VLoc.ipa)（点击进入后点 `Download raw file` 下载）
+- **一键直链下载（免登录 GitHub）**：👉 [**点击下载最新版 VLoc.ipa**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa)（全部版本见 [Releases](https://github.com/FCharles-Wy/vloc/releases)）
 - **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 版本 `0.1.0 (1)` · 架构 `arm64` · 最低系统 `iOS 17.0`
-- **SHA-256**：`039527ecf0b48edddd733994aa22bffecd25343d9d78eb2c8c5c58d82b03c52b`
 
 **签名安装方式（任选其一）**：
 - **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
@@ -34,7 +31,16 @@
 ### 2. 手机系统与回环 VPN 准备
 
 1. **开启开发者模式**：进入 iPhone `设置 → 隐私与安全性 → 开发者模式`，开启后按提示重启并点击确认。
-2. **安装回环 VPN**：在 App Store 搜索安装 **LocalDevVPN**，打开并点击连接（保持 `Connected`，默认分配回环地址 `10.7.0.1`），同时**保持手机 Wi-Fi 开启**（用于 Bonjour 扫描本机服务）。
+2. **准备本地回环 VPN（二选一，均仅回环本机 `10.7.0.1`，不走外网代理）**：
+   > **为什么不直接提供 VPN 的 IPA？** VPN 依赖 Apple 的 `NetworkExtension` 权限，免费 Apple ID 无法侧载签名，因此需通过 App Store 官方免费应用加载回环配置（永不过期、不占 3 个侧载名额）。
+   - **新用户推荐 — App Store 免费安装 [Clash Mi](https://apps.apple.com/app/clash-mi/id6744321968) + 导入本仓库回环配置**：
+     1. 在 App Store 免费下载 **Clash Mi**；
+     2. 打开 Clash Mi → 导入配置 → 粘贴本仓库直链：
+        ```text
+        https://raw.githubusercontent.com/FCharles-Wy/vloc/main/vpn/loopback.yaml
+        ```
+     3. 选中 `loopback.yaml` 并打开连接开关（允许添加 VPN 配置）；同时**保持手机 Wi-Fi 开启**。
+   - **老用户已有 LocalDevVPN**：此前已下载过 **LocalDevVPN**（现已从 App Store 下架）的用户，直接打开保持 `Connected` 即可，无需再装 Clash Mi。
 3. **授予必要权限**：首次打开「虚拟定位」时：
    - 允许 **本地网络（Local Network）** 权限（必需，用于发现本机 `_remotepairing._tcp` 端口及访问 `10.7.0.1`）；
    - 允许 **位置（始终）** 权限（仅用于后台保活以维持 DVT 隧道不断开，不采集或上传任何位置信息）。
@@ -107,8 +113,8 @@ iPhone (iOS 17.4 ~ 27+ 手机端独立模式)
 
 ```text
 vloc/
-├── dist/
-│   └── VLoc.ipa                       # 预编译好的 iOS 真机未签名安装包 (arm64)
+├── vpn/
+│   └── loopback.yaml                  # 供 App Store 免费软件 Clash Mi 导入的 10.7.0.1 本地回环配置
 ├── core/                              # Rust 核心库 (vloc_core) 与 Mac 命令行工具 (vloc-cli)
 │   ├── Cargo.toml                     # Rust 2024 配置，编译 staticlib/rlib 与 CLI，Release 体积优化 (opt-level="z", LTO)
 │   ├── Cargo.lock                     # 依赖版本锁（基于 jkcoxson/idevice、tokio、ring、plist、serde）
