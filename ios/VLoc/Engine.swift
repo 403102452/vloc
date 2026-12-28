@@ -14,15 +14,16 @@ struct EngineStatus: Decodable, Equatable {
     var isBusy: Bool { ["connecting", "mounting", "reconnecting"].contains(phase) }
 }
 
-/// Swift ⇄ Rust 桥 + 后台保活
+/// Swift ⇄ Rust 桥 + Bonjour 端口解析 + 后台保活
 @MainActor
 final class Engine: NSObject, ObservableObject {
     static let shared = Engine()
 
     @Published var status = EngineStatus()
-    @Published var hasPairing = false
+    @Published var hasRpPairing = false
     @Published var hasDDI = false
     @Published var ddiProgress: String?
+    @Published var lastPorts: String = ""
     @Published var host: String = UserDefaults.standard.string(forKey: "host") ?? "10.7.0.1" {
         didSet {
             UserDefaults.standard.set(host, forKey: "host")
@@ -30,9 +31,19 @@ final class Engine: NSObject, ObservableObject {
             started = false
         }
     }
+    @Published var manualPort: String = UserDefaults.standard.string(forKey: "manualPort") ?? "" {
+        didSet {
+            UserDefaults.standard.set(manualPort, forKey: "manualPort")
+            vloc_stop()
+            started = false
+        }
+    }
     @Published var convertGCJ02: Bool = UserDefaults.standard.object(forKey: "convertGCJ02") as? Bool ?? true {
         didSet { UserDefaults.standard.set(convertGCJ02, forKey: "convertGCJ02") }
     }
+
+    /// 兼容旧视图引用
+    var hasPairing: Bool { hasRpPairing }
 
     private var started = false
     private var timer: Timer?
@@ -44,10 +55,9 @@ final class Engine: NSObject, ObservableObject {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }
-    static var pairingURL: URL { supportDir.appendingPathComponent("pairing.plist") }
+    static var rpPairingURL: URL { supportDir.appendingPathComponent("rp_pairing.plist") }
     static var ddiDir: URL { supportDir.appendingPathComponent("DDI", isDirectory: true) }
     static let ddiFiles = ["Image.dmg", "Image.dmg.trustcache", "BuildManifest.plist"]
-    /// 社区维护的个性化 DDI（与 Xcode 自带一致）
     static let ddiBase = "https://github.com/doronz88/DeveloperDiskImage/raw/main/PersonalizedImages/Xcode_iOS_DDI_Personalized/"
 
     override init() {
@@ -56,31 +66,36 @@ final class Engine: NSObject, ObservableObject {
         keepAlive.delegate = self
         keepAlive.desiredAccuracy = kCLLocationAccuracyThreeKilometers
         keepAlive.distanceFilter = CLLocationDistanceMax
-        timer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
             Task { @MainActor in Engine.shared.poll() }
         }
     }
 
     func refreshFiles() {
-        hasPairing = vloc_check_pairing(Self.pairingURL.path) == 0
+        hasRpPairing = vloc_check_pairing(Self.rpPairingURL.path) == 1
         hasDDI = Self.ddiFiles.allSatisfy {
             FileManager.default.fileExists(atPath: Self.ddiDir.appendingPathComponent($0).path)
         }
     }
 
-    // MARK: 配对文件
+    // MARK: 配对文件导入（支持 RPPairing 格式）
     func importPairing(from url: URL) throws {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
-        let tmp = Self.supportDir.appendingPathComponent("pairing.tmp")
+        let tmp = Self.supportDir.appendingPathComponent("rp_pairing.tmp")
         try data.write(to: tmp)
-        guard vloc_check_pairing(tmp.path) == 0 else {
+        let kind = vloc_check_pairing(tmp.path)
+        guard kind == 1 else {
             try? FileManager.default.removeItem(at: tmp)
-            throw NSError(domain: "vloc", code: -2, userInfo: [NSLocalizedDescriptionKey: "不是有效的配对文件"])
+            let msg = kind == 0
+                ? "这是旧版 Lockdown 配对文件，iOS 17.4+ 独立模式需要 RPPairing 格式（用 vloc-cli rppair 或直接点击开始自动配对）"
+                : "不是有效的 RPPairing 配对文件"
+            throw NSError(domain: "vloc", code: -2, userInfo: [NSLocalizedDescriptionKey: msg])
         }
-        try? FileManager.default.removeItem(at: Self.pairingURL)
-        try FileManager.default.moveItem(at: tmp, to: Self.pairingURL)
+        try? FileManager.default.removeItem(at: Self.rpPairingURL)
+        try FileManager.default.moveItem(at: tmp, to: Self.rpPairingURL)
+        vloc_stop()
         started = false
         refreshFiles()
     }
@@ -101,40 +116,62 @@ final class Engine: NSObject, ObservableObject {
         } catch {
             ddiProgress = "下载失败：\(error.localizedDescription)"
         }
+        vloc_stop()
         started = false
         refreshFiles()
     }
 
     // MARK: 控制
-    private func ensureStarted() -> Bool {
-        if started { return true }
-        let r = vloc_start(Self.pairingURL.path, host, hasDDI ? Self.ddiDir.path : nil)
-        started = (r == 0)
-        if !started { status.message = r == -2 ? "配对文件无效" : "启动失败(\(r))" ; status.phase = "error" }
-        return started
-    }
-
-    /// coordinate：地图上的坐标（开启纠偏时按中国区 GCJ-02 转 WGS-84，境外坐标自动保持不变）
     func simulate(_ c: CLLocationCoordinate2D) {
-        guard ensureStarted() else { return }
-        _ = vloc_set(c.latitude, c.longitude, convertGCJ02 ? 1 : 0)
-        startKeepAlive()
+        if started && status.isActive {
+            _ = vloc_set(c.latitude, c.longitude, convertGCJ02 ? 1 : 0)
+            return
+        }
+        Task {
+            status = EngineStatus(phase: "connecting", message: "0/5 正在扫描本机 RPPairing 端口（Bonjour）…")
+            let ports = await PortResolver.discoverPorts(manualOverride: manualPort)
+            let csv = ports.map(String.init).joined(separator: ",")
+            lastPorts = csv
+            if ports.isEmpty {
+                status = EngineStatus(
+                    phase: "error",
+                    message: "未扫描到 _remotepairing._tcp 端口：请确认 LocalDevVPN 已连接、开启 Wi-Fi，并在 系统设置→隐私与安全性→本地网络 中允许本 App"
+                )
+                return
+            }
+            let r = vloc_start_rp(Self.rpPairingURL.path, host, csv, hasDDI ? Self.ddiDir.path : nil)
+            started = (r == 0)
+            guard started else {
+                status = EngineStatus(phase: "error", message: "启动引擎失败(\(r))")
+                return
+            }
+            _ = vloc_set(c.latitude, c.longitude, convertGCJ02 ? 1 : 0)
+            startKeepAlive()
+        }
     }
 
     func stop() {
         _ = vloc_clear()
+        vloc_stop()
+        started = false
         stopKeepAlive()
+        status = EngineStatus(phase: "idle", message: "已停止模拟，恢复真实定位")
+        refreshFiles()
     }
 
     private func poll() {
-        guard let p = vloc_status_json() else { return }
+        guard started, let p = vloc_status_json() else { return }
         defer { vloc_free_string(p) }
         if let s = try? JSONDecoder().decode(EngineStatus.self, from: Data(String(cString: p).utf8)), s != status {
+            let wasActive = status.isActive
             status = s
+            if !wasActive && s.isActive {
+                refreshFiles()
+            }
         }
     }
 
-    // MARK: 后台保活：持有后台定位会话让 App 不被挂起，从而保持与设备服务的连接
+    // MARK: 后台保活
     private func startKeepAlive() {
         if keepAlive.authorizationStatus == .notDetermined { keepAlive.requestAlwaysAuthorization() }
         keepAlive.allowsBackgroundLocationUpdates = true

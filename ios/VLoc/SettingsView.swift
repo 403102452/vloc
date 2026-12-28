@@ -11,22 +11,32 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    row("配对文件", ok: engine.hasPairing, detail: engine.hasPairing ? "已导入" : "未导入")
-                    Button(engine.hasPairing ? "重新导入配对文件" : "导入配对文件") { importing = true }
+                    row("RPPairing 配对凭据", ok: engine.hasRpPairing, detail: engine.hasRpPairing ? "已就绪" : "首次自动配对或导入")
+                    Button(engine.hasRpPairing ? "重新导入 RPPairing 文件" : "导入 RPPairing 文件") { importing = true }
                     if let error { Text(error).font(.caption).foregroundStyle(.red) }
-                } header: { Text("1. 配对文件") } footer: {
-                    Text("在 Mac 上用数据线连接手机，执行 `vloc-cli pair pairing.plist` 生成，再通过 AirDrop / 文件 App 导入。修改锁屏密码或还原网络设置后需重新生成。")
+                } header: { Text("1. RPPairing 凭据") } footer: {
+                    Text("iOS 17.4~27+ 独立模式使用 RPPairing 凭据。可用 Mac 端 `vloc-cli push-rppair` 自动写入，或导入 `rp_pairing.plist`；在 iOS 27 上也可直接返回点「开始虚拟定位」触发本机自动配对。")
                 }
 
                 Section {
-                    row("LocalDevVPN", ok: nil, detail: "需保持连接")
+                    row("LocalDevVPN", ok: nil, detail: "需保持 Connected")
                     LabeledContent("设备地址") {
                         TextField("10.7.0.1", text: $engine.host)
                             .multilineTextAlignment(.trailing).keyboardType(.numbersAndPunctuation)
                             .font(.system(.body, design: .monospaced))
                     }
-                } header: { Text("2. 回环 VPN") } footer: {
-                    Text("从 App Store 安装 LocalDevVPN 并点击 Connect。它让 App 能在手机本地访问开发者服务，不走外网流量。")
+                    LabeledContent("手动端口（可选）") {
+                        TextField("自动 Bonjour 扫描", text: $engine.manualPort)
+                            .multilineTextAlignment(.trailing).keyboardType(.numberPad)
+                            .font(.system(.body, design: .monospaced))
+                    }
+                    if !engine.lastPorts.isEmpty {
+                        LabeledContent("最近扫描端口") {
+                            Text(engine.lastPorts).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        }
+                    }
+                } header: { Text("2. 回环 VPN 与端口") } footer: {
+                    Text("请确保 LocalDevVPN 已连接、开启 Wi-Fi，且在 设置→隐私与安全性→本地网络 中允许本 App。")
                 }
 
                 Section {
@@ -35,7 +45,7 @@ struct SettingsView: View {
                         .disabled(engine.ddiProgress?.hasPrefix("下载 ") == true)
                     if let p = engine.ddiProgress { Text(p).font(.caption).foregroundStyle(.secondary) }
                 } header: { Text("3. 开发者镜像 DDI") } footer: {
-                    Text("重启手机后镜像会卸载，App 会自动重新挂载（需联网向 Apple 验证签名）。如果其它工具已挂载，可跳过。")
+                    Text("重启手机后镜像会卸载，App 会通过安全隧道自动挂载。如果其它工具已挂载，可跳过。")
                 }
 
                 Section {

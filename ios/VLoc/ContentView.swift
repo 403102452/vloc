@@ -143,7 +143,7 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity).frame(height: 50)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(!engine.hasPairing || engine.status.isBusy)
+                .disabled(engine.status.isBusy)
 
                 Button { engine.stop() } label: {
                     Label("停止", systemImage: "stop.fill").frame(height: 50).padding(.horizontal, 8)

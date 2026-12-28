@@ -44,6 +44,8 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSLocalNetworkUsageDescription: 用于通过 LocalDevVPN 连接本机开发者服务以修改定位
+        NSBonjourServices:
+          - _remotepairing._tcp
         NSLocationWhenInUseUsageDescription: 用于在后台保持模拟定位连接
         NSLocationAlwaysAndWhenInUseUsageDescription: 用于在后台保持模拟定位连接
         LSSupportsOpeningDocumentsInPlace: true

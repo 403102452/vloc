@@ -36,6 +36,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_remotepairing._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>用于通过 LocalDevVPN 连接本机开发者服务以修改定位</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

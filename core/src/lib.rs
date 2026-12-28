@@ -1,6 +1,6 @@
 //! vloc_core：Rust 核心 + C ABI，供 iOS(Swift) 调用。
 //!
-//! 生命周期：vloc_start → vloc_set*/vloc_clear → vloc_stop
+//! iOS 17.4~27+ 手机端独立模式：vloc_start_rp → vloc_set / vloc_clear → vloc_stop
 
 pub mod coord;
 pub mod session;
@@ -13,8 +13,12 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 
-use idevice::{pairing_file::PairingFile, provider::TcpProvider};
-use session::{Cmd, Config, SharedStatus, Status};
+use idevice::{
+    pairing_file::PairingFile,
+    provider::TcpProvider,
+    remote_pairing::RpPairingFile,
+};
+use session::{Cmd, Config, SharedStatus, Status, Transport};
 use tokio::sync::mpsc;
 
 pub use session::{run_worker, spawn_worker};
@@ -36,12 +40,47 @@ unsafe fn cstr<'a>(p: *const c_char) -> Option<&'a str> {
     unsafe { CStr::from_ptr(p) }.to_str().ok().filter(|s| !s.is_empty())
 }
 
-/// 启动引擎。
-/// - `pairing_path`：配对文件路径（必填）
-/// - `host`：设备地址，LocalDevVPN 下为 "10.7.0.1"（可为 NULL 使用默认）
-/// - `ddi_dir`：DDI 目录（可为 NULL，表示不自动挂载）
+/// 启动 RPPairing 引擎（iOS 17.4~27+ LocalDevVPN 推荐通道）。
+/// - `pairing_path`：RPPairing 文件路径（不存在时自动走手机本地首次配对并写入）
+/// - `host`：设备地址，LocalDevVPN 下为 "10.7.0.1"（可为 NULL）
+/// - `ports_csv`：Bonjour 扫描得到的候选端口列表，逗号分隔如 "50123,49152"
+/// - `ddi_dir`：DDI 目录（可为 NULL）
 ///
-/// 返回 0 成功；-1 参数错误；-2 配对文件无效
+/// 返回 0 成功；-1 参数错误
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn vloc_start_rp(
+    pairing_path: *const c_char,
+    host: *const c_char,
+    ports_csv: *const c_char,
+    ddi_dir: *const c_char,
+) -> i32 {
+    let Some(pp) = (unsafe { cstr(pairing_path) }) else { return -1 };
+    let host = unsafe { cstr(host) }.unwrap_or("10.7.0.1");
+    let Ok(addr) = IpAddr::from_str(host) else { return -1 };
+    let ports: Vec<u16> = unsafe { cstr(ports_csv) }
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|s| s.trim().parse::<u16>().ok())
+        .filter(|&p| p != 0)
+        .collect();
+    let ddi_dir = unsafe { cstr(ddi_dir) }.map(PathBuf::from);
+
+    vloc_stop();
+
+    let transport = Transport::RpPairing {
+        addr,
+        ports,
+        pairing_path: PathBuf::from(pp),
+        hostname: "VLoc".into(),
+    };
+    let (tx, rx) = mpsc::unbounded_channel();
+    let status: SharedStatus = Arc::new(Mutex::new(Status::default()));
+    spawn_worker(transport, Config { ddi_dir }, rx, status.clone());
+    *engine().lock().unwrap() = Some(Engine { tx, status });
+    0
+}
+
+/// 兼容启动经典 Lockdown 引擎（仅作旧配对文件回退）
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vloc_start(
     pairing_path: *const c_char,
@@ -64,7 +103,7 @@ pub unsafe extern "C" fn vloc_start(
     });
     let (tx, rx) = mpsc::unbounded_channel();
     let status: SharedStatus = Arc::new(Mutex::new(Status::default()));
-    session::spawn_worker(provider, Config { ddi_dir }, rx, status.clone());
+    spawn_worker(Transport::Lockdown(provider), Config { ddi_dir }, rx, status.clone());
     *engine().lock().unwrap() = Some(Engine { tx, status });
     0
 }
@@ -120,11 +159,19 @@ pub unsafe extern "C" fn vloc_free_string(s: *mut c_char) {
     }
 }
 
-/// 校验配对文件是否可解析：0 有效，-2 无效
+/// 校验配对文件类型：
+///  1 = RPPairing 格式（iOS 17.4~27+ LocalDevVPN 必需）
+///  0 = 经典 Lockdown 格式
+/// -2 = 无效或不存在
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn vloc_check_pairing(path: *const c_char) -> i32 {
-    match unsafe { cstr(path) } {
-        Some(p) if PairingFile::read_from_file(p).is_ok() => 0,
-        _ => -2,
+    let Some(p) = (unsafe { cstr(path) }) else { return -2 };
+    let Ok(bytes) = std::fs::read(p) else { return -2 };
+    if RpPairingFile::from_bytes(&bytes).is_ok() {
+        return 1;
     }
+    if PairingFile::from_bytes(&bytes).is_ok() {
+        return 0;
+    }
+    -2
 }

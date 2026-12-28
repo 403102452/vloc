@@ -6,3 +6,5 @@ vendor/
 ios/VLoc.xcodeproj/xcuserdata/
 *.plist.local
 pairing.plist
+rp_pairing.plist
+.DS_Store

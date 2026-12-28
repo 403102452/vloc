@@ -3,7 +3,7 @@ name = "vloc_core"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
-description = "On-device iOS location simulation core (via loopback VPN + pairing file)"
+description = "On-device iOS location simulation core (iOS 17~27+ via LocalDevVPN + RPPairing)"
 
 [lib]
 name = "vloc_core"
@@ -19,6 +19,7 @@ idevice = { git = "https://github.com/jkcoxson/idevice.git", rev = "49e95846aede
   "tcp",
   "heartbeat",
   "core_device_proxy",
+  "remote_pairing",
   "tunnel_tcp_stack",
   "rsd",
   "dvt",
