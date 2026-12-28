@@ -1,133 +1,246 @@
-# VLoc · iOS 独立虚拟定位工具（Rust 核心）
+# vloc · iOS 手机端独立虚拟定位（SwiftUI + Rust 核心）
 
-> 轻量、无广告、免越狱、脱离电脑独立运行的 iOS 虚拟定位工具。  
-> 基于 **Rust** 核心 + **SwiftUI** 原生界面，适配 **iOS 17.4 ~ iOS 27+**。
+基于 **LocalDevVPN 本地回环隧道（`10.7.0.1`）+ Bonjour 动态端口发现 + RPPairing 安全配对 + Apple DVT `LocationSimulation` 开发者服务** 实现的 iOS 手机端独立虚拟定位工具。
 
-## 📦 直接下载（IPA 安装包）
-
-- **最新版本直链下载**：👉 [**点击下载 VLoc.ipa**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa)（约 1.3 MB，arm64 未签名包）
-- **全部历史版本**：[GitHub Releases](https://github.com/FCharles-Wy/vloc/releases)
+**无需越狱，无需常连电脑，也无需在本地安装 Xcode**。首次完成配对与镜像准备后，即可在 iPhone 上随时随地独立修改系统级全局 GPS 定位（支持 iOS 17.4 ~ iOS 27+）。
 
 ---
 
-## ✨ 核心特性
+## 核心特性
 
-- **完全脱离电脑运行**：首次配对完成后，日常只需在手机上打开回环 VPN（LocalDevVPN）即可随时改定位，不再需要数据线或电脑。
-- **纯净轻量无广告**：原生 SwiftUI + Rust 静态库（LTO 优化），整包仅约 **1.3 MB**，零广告、零追踪、完全开源。
-- **适配最新 iOS 协议**：支持 iOS 17.4 ~ 27+ 的 **RPPairing（Remote Pairing）+ Bonjour 动态端口扫描 + TLS-PSK 安全隧道**。
-- **中国区坐标自动纠偏**：内置高精度迭代法 **GCJ-02 → WGS-84** 纠偏（误差 < 1cm），在设置页可自由开关，解决中国大陆地图偏移数百米问题。
-- **更稳的连接保活**：每 4 秒自动重发坐标保活、断线指数退避重连、连接超时保护（12s）与后台定位保活。
-- **简洁好用的地图交互**：支持地图点选、关键词搜索地点、手动输入精确经纬度、一键启动/停止并恢复真实定位。
-
----
-
-## 📱 普通用户安装与使用指南（无需 Xcode）
-
-> **前提要求**：iPhone 系统版本 **iOS 17.0+**（推荐 17.4 / 18 / 26 / 27+），并已开启**开发者模式**（`设置 → 隐私与安全性 → 开发者模式`）。
-
-### 第一步：安装 LocalDevVPN（App Store 免费）
-在 iPhone 的 App Store 搜索并安装 **LocalDevVPN**。它只在手机内部创建一条本地回环隧道（`10.7.0.1`），不转发外部网络流量。
-
-### 第二步：下载并侧载安装 `VLoc.ipa`（任选一种方式）
-
-#### 方式 A：iLoader + SideStore（推荐，支持手机 7 天免电脑续签）
-1. 在电脑（Mac / Windows / Linux）下载开源工具 [iLoader](https://iloader.app/)（仅约 18 MB，无需 Xcode）；
-2. 用数据线连接 iPhone 并点击「信任」，在 iLoader 中登录免费 Apple ID：
-   - 点击 **导入 IPA**，选择下载好的 **`VLoc.ipa`** 直接安装到手机；
-   - 建议同时安装 **SideStore（稳定版）**，以后每 7 天只要开着 LocalDevVPN，在手机的 SideStore 中点一下刷新即可续签，彻底脱离电脑；
-3. 装完后在手机打开 **`设置 → 通用 → VPN 与设备管理`**，信任你的开发者证书。
-
-#### 方式 B：手机端已有自签工具 / 企业签
-1. 手机 Safari 打开上方直链下载 `VLoc.ipa`（保存到「文件 → 下载项」）；
-2. 在你常用的签名工具（SideStore / Feather / AltStore 等）中导入 `VLoc.ipa` 签名安装即可。
-
-### 第三步：首次配对与开始使用
-1. 打开 **LocalDevVPN**，点击 **Connect** 保持绿色 **`Connected`** 状态（测试时请先关闭其他代理 VPN，避免冲突）；
-2. 打开手机上的 **「虚拟定位」** App：
-   - 系统若弹出 **「查找并连接本地网络上的设备」**，务必点击 **允许**；
-   - **关于 RPPairing 凭据**：
-     - **iOS 27+**：直接选点并点击「开始虚拟定位」即可自动扫描本机端口并尝试本机配对；
-     - **也可通过电脑一次性生成**：连上 USB 后使用本项目 `vloc-cli rppair rp_pairing.plist` 生成，或执行 `vloc-cli push-rppair` 直接写入 App 沙箱；
-3. 在地图上点选目标地点（或顶部搜索地点 / 右下角手动输入经纬度），点击 **「开始虚拟定位」**；
-4. 当状态栏变为绿灯 **「模拟定位生效中」** 后，切换至系统地图、高德地图或微信等应用即可看到定位已变更；点 **「停止」** 即可立刻恢复真实定位。
+- **手机端完全独立运行（iOS 17.4 ~ 27+）**：采用新一代 `_remotepairing._tcp` Bonjour 服务发现 + `RemotePairingClient` + `TLS-PSK CDTunnel` 用户态 TCP/IP 隧道协议栈，直连本机 `remotepairingd` 与 `RSD` 服务。
+- **现成 IPA 开箱即用**：仓库直接提供编译好的未签名安装包 [`dist/VLoc.ipa`](dist/VLoc.ipa)（arm64，约 1.4 MB），配合任意自签工具即可直接安装到手机。
+- **Mac CLI 一键写沙箱**：配套 `vloc-cli push-rppair` 命令，USB 连接一次即可自动识别自签后的 App Bundle ID，生成 `rp_pairing.plist` 并直接写入手机 App 沙箱，省去手动传文件步骤。
+- **App 内置 DDI 下载与自动挂载**：支持在设置页一键下载 Personalized DDI 开发者磁盘镜像（约 20 MB），手机重启后通过 RSD 安全隧道自动向 Apple TSS 请求个性化签名并挂载。
+- **中国区地图厘米级纠偏**：内置 `GCJ-02 ⇄ WGS-84` 30 轮迭代反解算法（精度 `< 1e-7°`，约 1 cm），解决中国大陆地图选点直接注入 GPS 偏移数百米的问题。
+- **稳态保活与秒级恢复**：4 秒周期重发坐标兼作连接心跳，配合 `CLLocationManager` 低功耗后台驻留防止系统挂起；单步握手带独立超时与即时取消，异常断线按 `1s → 2s → 4s → 8s` 指数退避自动重连；点击停止或断开连接立即恢复真实 GPS 定位。
 
 ---
 
-## ❓ 常见问题排查（FAQ）
+## 快速安装与使用（免 Xcode）
 
-| 现象 | 原因与解决办法 |
-|---|---|
-| 提示 **未扫描到 `_remotepairing._tcp` 端口** 或连不上 `10.7.0.1` | 1. 确认 **LocalDevVPN** 为绿色 `Connected`；<br>2. 确认没有开启小火箭等其他 VPN（iOS 同时只能开一个 VPN）；<br>3. 打开手机 `设置 → 隐私与安全性 → 本地网络`，确保「虚拟定位」开关已打开；<br>4. 保持手机 Wi‑Fi 处于打开状态。 |
-| 提示 **开发者服务未就绪** | 重启手机后开发者磁盘镜像（DDI）会自动卸载。点右上角齿轮 → **3. 开发者镜像 DDI** 下载（约 20 MB），之后 App 会自动完成个性化挂载。 |
-| 突然连不上 / 配对失效 | 修改锁屏密码、还原网络设置或系统大版本升级后，iOS 会重置配对密钥，重新配对或重新导入 `rp_pairing.plist` 即可。 |
-| 定位偏移了几百米 | 点右上角齿轮，确认 **「中国区坐标纠偏 (GCJ-02 → WGS-84)」** 已开启；若在海外或直接输入 GPS 原始 WGS-84 坐标，可关闭此开关。 |
-| 7 天后打不开 App | 免费 Apple ID 签名有效期为 7 天（最多同时 3 个侧载 App）。通过 SideStore 每周在手机上点一下刷新即可续签。 |
+### 1. 下载并安装 `VLoc.ipa`
 
----
+仓库已内置最新构建的未签名真机安装包：
 
-## 🛠️ 技术架构
+- **文件路径**：[`dist/VLoc.ipa`](dist/VLoc.ipa)（点击进入后点 `Download raw file` 下载）
+- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 版本 `0.1.0 (1)` · 架构 `arm64` · 最低系统 `iOS 17.0`
+- **SHA-256**：`039527ecf0b48edddd733994aa22bffecd25343d9d78eb2c8c5c58d82b03c52b`
 
-```text
-iPhone（完全脱离电脑）
- ├─ LocalDevVPN（回环 VPN）         10.7.0.1 ⇄ 本机系统服务
- └─ VLoc App（SwiftUI + Rust）
-      ├─ SwiftUI 界面              地图点选 / 搜索 / 坐标编辑 / 设置 / 后台保活
-      ├─ PortResolver.swift        Network.framework Bonjour 扫描 _remotepairing._tcp
-      └─ libvloc_core.a（Rust）    C ABI (core/include/vloc.h)
-           ├─ RPPairing 认证       RpPairingFile 校验 / 首次自动配对落盘
-           ├─ TLS-PSK CDTunnel     建立加密隧道 + 用户态软件 TCP 栈 (jktcp)
-           ├─ RSD & DDI 挂载       自动检查并按需通过 RSD 挂载个性化开发者镜像
-           ├─ DVT 定位模拟         com.apple.instruments.server.services.LocationSimulation
-           └─ 稳定性与纠偏         4s 保活重发 · 超时中断 · 指数退避重连 · GCJ-02→WGS-84
-```
+**签名安装方式（任选其一）**：
+- **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
+- **首次引导安装 SideStore**：可在 Mac 上通过 **iLoader**（`iloader.app`）安装 SideStore 到手机，再在 SideStore 中导入 `VLoc.ipa`。
 
----
+### 2. 手机系统与回环 VPN 准备
 
-## 💻 开发者指南
+1. **开启开发者模式**：进入 iPhone `设置 → 隐私与安全性 → 开发者模式`，开启后按提示重启并点击确认。
+2. **安装回环 VPN**：在 App Store 搜索安装 **LocalDevVPN**，打开并点击连接（保持 `Connected`，默认分配回环地址 `10.7.0.1`），同时**保持手机 Wi-Fi 开启**（用于 Bonjour 扫描本机服务）。
+3. **授予必要权限**：首次打开「虚拟定位」时：
+   - 允许 **本地网络（Local Network）** 权限（必需，用于发现本机 `_remotepairing._tcp` 端口及访问 `10.7.0.1`）；
+   - 允许 **位置（始终）** 权限（仅用于后台保活以维持 DVT 隧道不断开，不采集或上传任何位置信息）。
 
-### 目录结构
+### 3. 配置 `RPPairing` 配对凭据（仅需一次）
 
-| 路径 | 说明 |
-|---|---|
-| `core/` | Rust 核心库（产出 `libvloc_core.a`）与桌面命令行工具 `vloc-cli` |
-| `core/include/vloc.h` | 暴露给 Swift 的 C ABI 头文件 |
-| `ios/` | SwiftUI 工程源码及 XcodeGen 配置 `project.yml` |
-| `scripts/build-rust-ios.sh` | 交叉编译 `aarch64-apple-ios` 静态库脚本 |
-| `.github/workflows/build-ipa.yml` | GitHub Actions 零本地 Xcode 自动编译与 Release 发布流程 |
+提供三种配对方式，任选其一：
 
-### 零本地 Xcode 云端打包与发版
-
-- **推送到 `main` 分支**：GitHub Actions 在 `macos-15` 上自动编译 Rust 核心与 SwiftUI，并上传 `VLoc.ipa` 构建产物；
-- **发布正式下载链接**：打一个版本标签并推送，CI 会自动编译并创建可公开直链下载的 GitHub Release：
-  ```bash
-  git tag v0.1.1
-  git push origin v0.1.1
-  ```
-
-### Mac 命令行工具 `vloc-cli`
+#### 方式 A：Mac 数据线一键生成并直写手机 App 沙箱（推荐）
+将已安装好「虚拟定位」的 iPhone 用数据线连接 Mac（在手机上点击“信任此电脑”），在仓库根目录执行：
 
 ```bash
 cd core && cargo build --release
-
-# 1. 通过 USB 生成 iOS 17.4~27+ RPPairing 凭据
-./target/release/vloc-cli rppair rp_pairing.plist
-
-# 2. 通过 USB 生成并直接写入手机“虚拟定位”App 沙箱（无需手动传文件）
 ./target/release/vloc-cli push-rppair
+```
 
-# 3. 直接在 Mac 上通过 USB 测试修改定位（--gcj 自动纠偏）
-./target/release/vloc-cli set 39.908722 116.397499 --gcj
+- 工具会自动扫描手机中已安装的「虚拟定位」App（即使自签工具修改了 Bundle ID 后缀也能自动识别；也可显式指定 `./target/release/vloc-cli push-rppair <你的bundle_id>`）。
+- 手机弹出“信任”或锁屏密码确认时点击允许，工具会通过 `HouseArrest + AFC` 直接把 `rp_pairing.plist` 写入 App 沙箱 `/Library/Application Support/rp_pairing.plist`，无需手动导入。
 
-# 4. 清除模拟定位
-./target/release/vloc-cli clear
+#### 方式 B：导出配对文件后通过 AirDrop /“文件”导入
+```bash
+cd core && cargo build --release
+./target/release/vloc-cli rppair ~/Desktop/rp_pairing.plist
+```
+将生成的 `rp_pairing.plist` 通过 AirDrop 发到手机，直接选择用 **「虚拟定位」** 打开，或在 App 右上角 **「设置 → 1. RPPairing 凭据 → 导入 RPPairing 文件」** 中选择该文件。
+
+#### 方式 C：手机本机直连首次配对
+在支持本机回环首次配对的系统环境（如 iOS 27）下，确保 `LocalDevVPN` 已连接后，直接返回主界面点击 **「开始虚拟定位」**，引擎会自动发起本机 `RPPairing` 配对并将凭据持久化至沙箱。
+
+### 4. 下载开发者磁盘镜像（DDI）与日常使用
+
+1. **下载 DDI（首次）**：打开 App 右上角 **「设置 → 3. 开发者镜像 DDI」**，点击 **「下载（约 20MB）」**，App 会自动拉取 `Image.dmg`、`Image.dmg.trustcache` 和 `BuildManifest.plist`。
+   > 手机重启后系统会卸载开发者镜像；每次启动模拟时，若检测到尚未挂载，App 会自动通过安全隧道连接 Apple TSS 完成个性化签名并挂载（首次挂载需联网；若其它工具已挂载则自动跳过）。
+2. **日常使用（完全脱离电脑）**：
+   - 打开 **LocalDevVPN** 保持 `Connected`；
+   - 打开 **虚拟定位**：可在地图直接点击选点、顶部搜索栏搜索地址/POI，或点控制卡片右上角铅笔按钮手动输入精确经纬度；
+   - 点击 **「开始虚拟定位」** 即可全局生效；生效期间随时选新位置点 **「移动到此处」** 即可实时切换位置；
+   - 点击 **「停止」** 立即清除模拟并恢复真实 GPS 定位。
+
+---
+
+## 系统架构与协议链路
+
+```text
+iPhone (iOS 17.4 ~ 27+ 手机端独立模式)
+ ├─ LocalDevVPN (App Store)          建立本地回环网卡 10.7.0.1 → 路由至手机自身守护进程
+ └─ 虚拟定位 App (VLoc)
+      ├─ SwiftUI 层
+      │   ├─ ContentView / SettingsView   MapKit 选点 · POI 搜索 · 经纬度编辑 · 5 步设置引导
+      │   ├─ PortResolver (NWBrowser)     0/5 Bonjour 扫描 _remotepairing._tcp 动态候选端口
+      │   └─ Engine (@MainActor)          0.6s FFI 状态轮询 · DDI 在线下载 · CLLocationManager 后台保活
+      │
+      └─ Rust 核心静态库 (libvloc_core.a, C ABI)
+          ├─ coord.rs                     GCJ-02 → WGS-84 30 轮迭代纠偏 (< 1e-7° / ~1cm)
+          └─ session.rs (Tokio 异步状态机 + 单步超时/即时取消 + 1s~8s 指数退避重连)
+              ├─ 1/5 TCP 连接              遍历候选端口连接 10.7.0.1:<port> (remotepairingd)
+              ├─ 2/5 RPPairing 认证        RpPairingSocket + RemotePairingClient 握手并持久化凭据
+              ├─ 3/5 TLS-PSK 安全隧道      create_tcp_listener → connect_tls_psk_tunnel_native (CDTunnel)
+              │                           └─ 用户态 TCP/IP 协议栈 Adapter (按隧道 MTU 动态协商 MSS)
+              ├─ 4/5 RSD 握手与 DDI 挂载   RsdHandshake → ImageMounter 按需读取 UniqueChipID 个性化挂载
+              └─ 5/5 DVT 定位注入与保活    RemoteServerClient → LocationSimulationClient (每 4s 保活重发)
+```
+
+此外，Rust 核心还内置了第二条传输通道 **`Transport::Lockdown`**（供 Mac 端 `vloc-cli` 通过 USB `usbmuxd` 或传统 `Lockdown` 配对文件调试验证）：
+`HeartbeatClient (Marco/Polo 心跳) → ImageMounter 挂载 DDI → CoreDeviceProxy 软件隧道 → RSD → DVT LocationSimulation`。
+
+---
+
+## 仓库目录与源码模块说明
+
+```text
+vloc/
+├── dist/
+│   └── VLoc.ipa                       # 预编译好的 iOS 真机未签名安装包 (arm64)
+├── core/                              # Rust 核心库 (vloc_core) 与 Mac 命令行工具 (vloc-cli)
+│   ├── Cargo.toml                     # Rust 2024 配置，编译 staticlib/rlib 与 CLI，Release 体积优化 (opt-level="z", LTO)
+│   ├── Cargo.lock                     # 依赖版本锁（基于 jkcoxson/idevice、tokio、ring、plist、serde）
+│   ├── include/
+│   │   └── vloc.h                     # 暴露给 Swift 的 C ABI 接口头文件
+│   └── src/
+│       ├── lib.rs                     # 全局线程安全引擎单例管理与全部 extern "C" FFI 导出实现
+│       ├── session.rs                 # 双通道定位会话状态机（RPPairing + Lockdown）、DDI 挂载、4s 保活、超时取消与错误诊断
+│       ├── coord.rs                   # 中国区 GCJ-02 ⇄ WGS-84 坐标转换算法及单元测试
+│       └── bin/
+│           └── vloc-cli.rs            # Mac 端 CLI：RPPairing 生成、HouseArrest/AFC 直推沙箱、USB 模拟/清除定位
+├── ios/                               # iOS 原生 SwiftUI 客户端工程 (iOS 17.0+)
+│   ├── project.yml                    # XcodeGen 工程配置（自动执行 Rust 预构建脚本、链接 libvloc_core.a、配置权限）
+│   ├── VLoc.xcodeproj/                # 由 XcodeGen 生成的 Xcode 工程文件
+│   └── VLoc/
+│       ├── VLocApp.swift              # App 入口，挂载全局 Engine 并支持 onOpenURL 直接导入 .plist 配对文件
+│       ├── VLoc-Bridging-Header.h     # Swift 桥接头文件（引入 vloc.h）
+│       ├── Info.plist                 # Bonjour (_remotepairing._tcp)、本地网络、后台定位保活与文档打开类型声明
+│       ├── PortResolver.swift         # 基于 Network.NWBrowser 的本机 _remotepairing._tcp 动态端口扫描器
+│       ├── Engine.swift               # Swift ⇄ Rust 桥接、配对文件校验、DDI 下载、状态轮询与后台定位保活
+│       ├── ContentView.swift          # MapKit 地图主界面、地点搜索、经纬度编辑卡片、状态指示灯与脉冲标注
+│       └── SettingsView.swift         # 设置页（RPPairing 导入、回环 IP/端口配置、DDI 下载、GCJ-02 纠偏开关）
+├── scripts/
+│   └── build-rust-ios.sh              # 编译 iOS 真机 (aarch64-apple-ios) / 模拟器静态库到 build/ios/libvloc_core.a
+└── .github/
+    └── workflows/
+        └── build-ipa.yml              # GitHub Actions 云端自动构建未签名 VLoc.ipa 工作流 (macos-15)
 ```
 
 ---
 
-## 🙏 致谢与许可
+## C ABI 接口说明（`core/include/vloc.h`）
 
-- 核心通信协议层基于开源项目 [jkcoxson/idevice](https://github.com/jkcoxson/idevice)（MIT License）。
-- 本项目采用 **MIT License** 开源，详见 [LICENSE](LICENSE)。
+Swift 层通过 Bridging Header 直接调用 `libvloc_core.a` 导出的 C 函数：
 
-> [!NOTE]
-> **合规与免责声明**：本工具基于 Apple 官方提供的开发者定位模拟调试接口实现，仅供 iOS 应用开发调试、地理围栏测试与个人学习研究使用。请勿将其用于违反平台服务条款或法律法规的用途，因不当使用产生的任何后果由使用者自行承担。
+| 函数签名 | 说明 | 返回值 |
+|---|---|---|
+| `int32_t vloc_start_rp(const char *pairing_path, const char *host, const char *ports_csv, const char *ddi_dir)` | 启动 iOS 17.4~27+ `RPPairing` 引擎；`host` 为 `NULL` 时默认 `"10.7.0.1"`，`ports_csv` 为逗号分隔候选端口，`ddi_dir` 可为 `NULL` | `0` 成功，`-1` 参数错误 |
+| `int32_t vloc_start(const char *pairing_path, const char *host, const char *ddi_dir)` | 启动经典 Lockdown 引擎（旧配对格式兼容回退） | `0` 成功，`-1` 参数错误，`-2` 配对文件无效 |
+| `int32_t vloc_set(double lat, double lon, int32_t is_gcj)` | 设置或实时更新目标经纬度；`is_gcj != 0` 时自动将 `GCJ-02` 转为 `WGS-84` | `0` 成功，`-1` 经纬度越界，`-3` 引擎未启动 |
+| `int32_t vloc_clear(void)` | 停止模拟并恢复系统真实定位（后台工作线程保持待命） | `0` 成功，`-3` 引擎未启动 |
+| `void vloc_stop(void)` | 清除模拟定位并彻底关闭后台引擎线程 | 无 |
+| `char *vloc_status_json(void)` | 获取当前状态 JSON：`{"phase":"idle\|connecting\|mounting\|active\|reconnecting\|error","message":"...","lat":..,"lon":..,"reconnects":n}` | 堆分配字符串指针（需调用 `vloc_free_string` 释放） |
+| `void vloc_free_string(char *s)` | 释放 `vloc_status_json` 返回的 C 字符串内存 | 无 |
+| `int32_t vloc_check_pairing(const char *path)` | 校验配对文件格式有效性 | `1` 有效 RPPairing，`0` 有效旧版 Lockdown，`-2` 无效或不存在 |
+
+---
+
+## Mac 命令行工具 `vloc-cli` 完整用法
+
+在 `core/` 目录下编译运行：
+
+```bash
+cd core
+cargo build --release
+```
+
+| 命令 | 用途与参数说明 |
+|---|---|
+| `./target/release/vloc-cli push-rppair [bundle_id] [--file rp_pairing.plist]` | **推荐**：通过 USB 生成 RPPairing 凭据（或通过 `--file` 复用已有文件），自动查找手机上的「虚拟定位」App 并通过 `HouseArrest + AFC` 直接写入沙箱 `/Library/Application Support/rp_pairing.plist` |
+| `./target/release/vloc-cli rppair <out.plist>` | 通过 USB 与手机握手生成 iOS 17.4~27+ `RPPairing` 配对文件并保存到指定路径 |
+| `./target/release/vloc-cli pair <out.plist>` | 从 Mac `usbmuxd` 导出传统 Lockdown 配对记录（含设备 UDID） |
+| `./target/release/vloc-cli set <lat> <lon> [--gcj] [--ddi DIR] [--host IP --pairing FILE]` | 在 Mac 上直接测试模拟定位（默认走 USB；加 `--gcj` 自动做高德/中国区地图坐标纠偏；按 `Ctrl-C` 自动停止并恢复真实定位） |
+| `./target/release/vloc-cli clear [--host IP --pairing FILE]` | 一次性连接设备并清除模拟定位，立即恢复真实 GPS |
+
+示例（在 Mac 上通过 USB 实测天安门 GCJ-02 坐标模拟）：
+
+```bash
+./target/release/vloc-cli set 39.908722 116.397499 --gcj
+```
+
+---
+
+## 从源码编译与打包
+
+### 方式一：GitHub Actions 云端零 Xcode 自动构建
+
+仓库已配置 [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml)：
+1. 推送代码到 `main` 分支，或在 GitHub 仓库 `Actions → Build Unsigned iOS IPA` 页面点击 **Run workflow**；
+2. 云端 `macos-15` Runner 会自动安装 `aarch64-apple-ios` Rust 工具链、编译 `libvloc_core.a`、通过 `XcodeGen` 生成工程并打包未签名 `VLoc.ipa`；
+3. 构建完成后在 Workflow Run 页面底部 Artifacts 下载 `VLoc-unsigned-ipa` 即可。
+
+### 方式二：本地 macOS 编译
+
+环境依赖：Rust 工具链（含 `aarch64-apple-ios` target）、Xcode 16+、（可选）`xcodegen`。
+
+```bash
+# 1. 安装 iOS 真机 Rust 编译目标并运行核心单元测试
+rustup target add aarch64-apple-ios
+(cd core && cargo test)
+
+# 2. 编译 iOS 真机静态库 build/ios/libvloc_core.a
+./scripts/build-rust-ios.sh
+
+# 3. （如修改了 ios/project.yml）重新生成 Xcode 工程
+(cd ios && xcodegen generate)
+
+# 4. 归档无签名 xcarchive 并打包 VLoc.ipa
+xcodebuild clean archive \
+  -project ios/VLoc.xcodeproj \
+  -scheme VLoc \
+  -configuration Release \
+  -destination 'generic/platform=iOS' \
+  -archivePath "$PWD/build/VLoc.xcarchive" \
+  SKIP_RUST_BUILD=1 \
+  CODE_SIGN_IDENTITY="" \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGNING_ALLOWED=NO \
+  AD_HOC_CODE_SIGNING_ALLOWED=NO
+
+mkdir -p build/ipa/Payload dist
+cp -R build/VLoc.xcarchive/Products/Applications/VLoc.app build/ipa/Payload/
+(cd build/ipa && zip -qr ../../dist/VLoc.ipa Payload)
+```
+
+---
+
+## 常见问题排查
+
+| 现象 / 提示信息 | 原因与解决办法 |
+|---|---|
+| `未扫描到 _remotepairing._tcp 端口` | 1. 确认 **LocalDevVPN** 已开启且状态为 `Connected`；<br>2. 确认手机 **Wi-Fi 已开启**（Bonjour 广播依赖局域网接口激活）；<br>3. 检查 `系统设置 → 隐私与安全性 → 本地网络` 中已开启「虚拟定位」开关。 |
+| `连不上 10.7.0.1` / `连接超时` | LocalDevVPN 未连接或被系统断开，重新打开 LocalDevVPN 点击 Connect；确认设置页中设备地址为 `10.7.0.1`、手动端口留空（使用自动 Bonjour 扫描）。 |
+| `配对凭据无效：请重新生成 RPPairing 配对文件` | 系统升级、重置信任或导入了旧版 Lockdown 配对文件导致 `InvalidHostID`；请用 `vloc-cli push-rppair` 重新生成 RPPairing 凭据。 |
+| `请在 设置→隐私与安全性 中开启开发者模式` | iOS 16+ 必须开启开发者模式并重启确认后，DDI 与 DVT 服务才会开放。 |
+| `开发者服务未就绪：请先在设置中下载开发者镜像 DDI` | 手机重启后 DDI 已卸载且本地尚未缓存镜像；请在 App「设置 → 3. 开发者镜像 DDI」点击下载（首次挂载时需保持手机可访问外网以完成 Apple TSS 签名）。 |
+| 模拟位置与国内地图选点相差几百米 | 请在 App「设置 → 4. 坐标纠偏」中确认已开启 **「中国区坐标纠偏 (GCJ-02 → WGS-84)」**；若手动输入的是纯 GPS `WGS-84` 原始坐标，则应关闭该开关。 |
+| 切到后台一段时间后定位恢复真实位置 | 请在 `系统设置 → 隐私与安全性 → 定位服务 → 虚拟定位` 中将权限设为 **「始终」**，以便后台定位保活机制维持 DVT 连接不断开。 |
+
+---
+
+## 免责声明与许可
+
+- 本项目仅供 iOS 应用开发、LBS 定位功能测试与协议学习研究使用，请勿用于任何违反法律法规或第三方平台服务条款的用途。
+- 基于 [MIT License](core/Cargo.toml) 开源。

@@ -1,0 +1,14 @@
+# VLoc 本地回环 VPN 配置文件（适用于 App Store 免费的 Clash Mi）
+# 作用：仅在手机内部建立 10.7.0.1 本地回环地址供 VLoc 连接系统开发者服务，
+#       所有正常上网流量均直连（DIRECT），不经过任何外部代理服务器。
+
+mode: rule
+tun:
+  enable: true
+  loopback-address:
+    - 10.7.0.1
+proxies:
+  - name: Local Direct
+    type: direct
+rules:
+  - MATCH,DIRECT
