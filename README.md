@@ -21,8 +21,9 @@
 
 ### 1. 下载并安装 `VLoc.ipa`
 
-- **一键直链下载（免登录 GitHub）**：👉 [**点击下载最新版 VLoc.ipa**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa)（全部版本见 [Releases](https://github.com/FCharles-Wy/vloc/releases)）
+- **一键直链下载（免登录 GitHub）**：👉 [**点击下载最新版 VLoc.ipa（Releases）**](https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa) ｜ 仓库内置文件：[`dist/VLoc.ipa`](dist/VLoc.ipa)（全部版本见 [Releases](https://github.com/FCharles-Wy/vloc/releases)）
 - **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 版本 `0.1.0 (1)` · 架构 `arm64` · 最低系统 `iOS 17.0`
+- **SHA-256（`dist/VLoc.ipa`）**：`039527ecf0b48edddd733994aa22bffecd25343d9d78eb2c8c5c58d82b03c52b`
 
 **签名安装方式（任选其一）**：
 - **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
@@ -113,6 +114,8 @@ iPhone (iOS 17.4 ~ 27+ 手机端独立模式)
 
 ```text
 vloc/
+├── dist/
+│   └── VLoc.ipa                       # 预编译好的 iOS 真机未签名安装包 (arm64)
 ├── vpn/
 │   └── loopback.yaml                  # 供 App Store 免费软件 Clash Mi 导入的 10.7.0.1 本地回环配置
 ├── core/                              # Rust 核心库 (vloc_core) 与 Mac 命令行工具 (vloc-cli)
@@ -139,9 +142,10 @@ vloc/
 │       └── SettingsView.swift         # 设置页（RPPairing 导入、回环 IP/端口配置、DDI 下载、GCJ-02 纠偏开关）
 ├── scripts/
 │   └── build-rust-ios.sh              # 编译 iOS 真机 (aarch64-apple-ios) / 模拟器静态库到 build/ios/libvloc_core.a
-└── .github/
-    └── workflows/
-        └── build-ipa.yml              # GitHub Actions 云端自动构建未签名 VLoc.ipa 工作流 (macos-15)
+├── .github/
+│   └── workflows/
+│       └── build-ipa.yml              # GitHub Actions 云端自动构建未签名 VLoc.ipa 与发布 Release 工作流
+└── LICENSE                            # MIT 开源许可证
 ```
 
 ---
@@ -249,4 +253,4 @@ cp -R build/VLoc.xcarchive/Products/Applications/VLoc.app build/ipa/Payload/
 ## 免责声明与许可
 
 - 本项目仅供 iOS 应用开发、LBS 定位功能测试与协议学习研究使用，请勿用于任何违反法律法规或第三方平台服务条款的用途。
-- 基于 [MIT License](core/Cargo.toml) 开源。
+- 基于 [MIT License](LICENSE) 开源。
