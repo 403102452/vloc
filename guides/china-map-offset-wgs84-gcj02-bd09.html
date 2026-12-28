@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fixing the 500m China Map Offset on iOS: WGS-84 vs GCJ-02 vs BD-09 · GeoLab</title>
+  <meta name="description" content="Understand why iOS CoreLocation WGS-84 coordinates appear shifted 300m to 800m on China map SDKs and how to audit GCJ-02 and BD-09 conversions with sub-centimeter accuracy.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header legal-header is-scrolled">
+    <div class="header-inner">
+      <a href="../index.html" class="wordmark">GeoLab</a>
+      <nav class="main-nav" aria-label="Guide navigation">
+        <a href="../index.html#workbench" data-i18n="navWorkbench">Workbench</a>
+        <a href="../index.html#download" data-i18n="navDownload">Download</a>
+        <a href="../index.html#guides" data-i18n="navGuides">Guides</a>
+      </nav>
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="radiogroup" aria-label="Language" id="siteLangToggle">
+          <button type="button" role="radio" aria-checked="false" data-lang="zh">中文</button>
+          <button type="button" role="radio" aria-checked="true" data-lang="en" class="is-active">EN</button>
+        </div>
+        <a href="../index.html#download" class="nav-cta" data-i18n="navCta">Free Public Beta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-sheet">
+    <div data-lang-block="en">
+      <h1>Fixing the 500m China Map Offset on iOS: WGS-84 vs GCJ-02 vs BD-09</h1>
+      <p>A classic bug in cross-border mobility, travel, and retail apps occurs when QA engineers pick a coordinate from Amap, Apple Maps China, or Baidu Maps and inject it directly into Xcode or DVT LocationSimulation. On the test iPhone, the user marker lands 300 to 1,100 meters away in a river or across blocks.</p>
+
+      <section>
+        <h2>Why Three Coordinate Datums Coexist</h2>
+        <ul>
+          <li><strong>WGS-84:</strong> Raw GNSS hardware datum returned by <code>CLLocationManager</code> and expected by Apple's DVT <code>LocationSimulation</code> service.</li>
+          <li><strong>GCJ-02:</strong> Non-linear datum shift used by Mainland China map tiles (Apple Maps in Mainland China, AutoNavi/Amap, Tencent Maps), introducing a 300 m to 700 m offset.</li>
+          <li><strong>BD-09:</strong> Secondary polar coordinate offset applied on top of GCJ-02 by Baidu Maps SDKs.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Sub-Centimeter Iterative Inversion in GeoLab</h2>
+        <p>Single-step linear subtraction leaves residual errors of several meters. GeoLab runs a 30-iteration fixed-point solver in Rust that inverts GCJ-02 and BD-09 back into exact WGS-84 hardware coordinates with less than 1 centimeter of round-trip error:</p>
+        <pre class="code-stage"><code># Audit exact datum shift and convert GCJ-02 to hardware WGS-84 via CLI
+geolab convert 31.23970 121.48610 --from gcj02</code></pre>
+      </section>
+
+      <section>
+        <h2>Audit All Three Datums Live</h2>
+        <p><a href="../index.html#download" class="btn-hero">Download GeoLab Public Beta</a></p>
+      </section>
+    </div>
+
+    <div data-lang-block="zh" hidden>
+      <h1>彻底解决 iOS 中国区地图偏移 500 米问题：WGS-84、GCJ-02 与 BD-09 工程校核指南</h1>
+      <p>在开发出行、外卖、本地生活与跨国旅行 App 时，测试工程师经常遇到一个高频痛点：直接从高德地图、百度地图或国内地图网页拾取经纬度填入 Xcode 模拟定位后，真机上的定位点却偏到了几百米外的河里或隔壁街区。</p>
+
+      <section>
+        <h2>为什么会出现三套坐标基准偏差</h2>
+        <ul>
+          <li><strong>WGS-84：</strong>GPS 芯片与 iOS <code>CLLocationManager</code> / Apple DVT 底层硬件模拟使用的原始大地坐标系。</li>
+          <li><strong>GCJ-02（国测局火星坐标）：</strong>高德地图、腾讯地图及 Apple 中国大陆区地图瓦片使用的非线性加密坐标，相对 WGS-84 存在 300 至 700 米不等的偏移。</li>
+          <li><strong>BD-09（百度坐标）：</strong>百度地图 SDK 在 GCJ-02 基础上二次极坐标偏移后的坐标体系，相对 WGS-84 偏移可达千米以上。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>亚厘米级 30 轮不动点迭代反解</h2>
+        <p>简单的一阶近似反算仍会残留数米误差，足以导致狭窄路口的地理围栏或道路吸附误判。GeoLab 在 Rust 核心中实现了 30 轮不动点迭代求解器，往返误差小于 1 厘米，并在工作台底部实时并排显示三套坐标及精确米级偏差：</p>
+        <pre class="code-stage"><code># 终端一键测算三套坐标系精确转换与地表米级偏移距离
+geolab convert 31.23970 121.48610 --from gcj02</code></pre>
+      </section>
+
+      <section>
+        <h2>免费下载 GeoLab 实时校核坐标基准</h2>
+        <p><a href="../index.html#download" class="btn-hero">前往免费下载公测版</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="../site.js"></script>
+</body>
+</html>

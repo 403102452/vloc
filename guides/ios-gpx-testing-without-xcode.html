@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulate iOS 18+ GPX Routes on Windows, Linux &amp; macOS Without Xcode · GeoLab</title>
+  <meta name="description" content="Step-by-step engineering guide to replaying GPX, KML, and GeoJSON GPS tracks on physical iPhones over USB and Wi-Fi without installing a 40 GB Xcode toolchain.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header legal-header is-scrolled">
+    <div class="header-inner">
+      <a href="../index.html" class="wordmark">GeoLab</a>
+      <nav class="main-nav" aria-label="Guide navigation">
+        <a href="../index.html#workbench" data-i18n="navWorkbench">Workbench</a>
+        <a href="../index.html#download" data-i18n="navDownload">Download</a>
+        <a href="../index.html#guides" data-i18n="navGuides">Guides</a>
+      </nav>
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="radiogroup" aria-label="Language" id="siteLangToggle">
+          <button type="button" role="radio" aria-checked="false" data-lang="zh">中文</button>
+          <button type="button" role="radio" aria-checked="true" data-lang="en" class="is-active">EN</button>
+        </div>
+        <a href="../index.html#download" class="nav-cta" data-i18n="navCta">Free Public Beta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-sheet">
+    <div data-lang-block="en">
+      <h1>Simulate iOS 18+ GPX Routes on Windows, Linux &amp; macOS Without Xcode</h1>
+      <p>Testing location-based iOS applications usually forces every QA engineer and CI runner to install a 40 GB macOS Xcode toolchain just to drive Apple's DVT LocationSimulation service. Starting with iOS 17.4, Apple also migrated developer services behind RemoteXPC, RSD tunnels, and TLS-PSK pairing.</p>
+
+      <section>
+        <h2>How Apple's Modern DVT Location Pipeline Works</h2>
+        <p>On physical iOS 17.4 through iOS 26+ hardware with Developer Mode enabled, location simulation no longer travels over a plain legacy lockdown socket. Instead, the host establishes an encrypted CoreDevice or RPPairing tunnel, completes an RSD service handshake, verifies that the Personalized Developer Disk Image is mounted, and streams WGS-84 coordinates over a persistent keepalive channel.</p>
+        <p>GeoLab implements this entire protocol stack in a 2 MB standalone Rust binary that runs natively on Windows, Linux, and macOS.</p>
+      </section>
+
+      <section>
+        <h2>Replay a Field GPX Track in Three Commands</h2>
+        <p>Connect your test iPhone via USB, tap Trust This Computer, and launch the headless replay engine or visual Studio workbench:</p>
+        <pre class="code-stage"><code># 1. Install GeoLab Public Beta (macOS / Linux)
+curl -fsSL https://fcharles-wy.github.io/vloc/install.sh | sh
+
+# 2. Verify USB device &amp; Developer Mode status
+geolab devices
+
+# 3. Replay a GPX track at 50 km/h (13.9 m/s) with 4.5 m multipath GPS jitter
+geolab replay ./field-route.gpx --speed 13.9 --jitter 4.5 --loop</code></pre>
+        <p>When the process exits or receives Ctrl-C, GeoLab automatically sends a DVT clear frame so the iPhone immediately restores its real hardware GPS fix.</p>
+      </section>
+
+      <section>
+        <h2>Try GeoLab Public Beta for Free</h2>
+        <p>During Public Beta, multi-device fleet synchronization, Gaussian multipath drift, tunnel signal dropout, and CI automation are unlocked at zero cost.</p>
+        <p><a href="../index.html#download" class="btn-hero">Download GeoLab Public Beta</a></p>
+      </section>
+    </div>
+
+    <div data-lang-block="zh" hidden>
+      <h1>无需安装 40 GB Xcode：在 Windows、Linux 与 macOS 上回放 iOS 18+ 真机 GPX 路测轨迹</h1>
+      <p>在移动测试工程中，过去想要驱动 iPhone 真机进行连续轨迹回归测试，往往必须在每台测试机上安装庞大的 macOS 与 Xcode。自 iOS 17.4 起，Apple 还将底层开发者调试服务迁移至 CoreDevice 软件隧道、RPPairing 与 RSD 握手协议之上。</p>
+
+      <section>
+        <h2>新一代 iOS DVT 真机位置注入协议原理</h2>
+        <p>在开启「开发者模式」的 iOS 17.4 至 iOS 26+ 真机上，定位仿真需要依次建立加密隧道、完成 RSD 远程服务发现、校验个性化开发者镜像（DDI）挂载状态，并通过长连接周期性保活推送 WGS-84 坐标。</p>
+        <p>GeoLab 用纯 Rust 将整套协议栈浓缩进单个 2 MB 可执行文件中，无需依赖 Xcode 即可在 Windows、Linux 与 macOS 上原生运行。</p>
+      </section>
+
+      <section>
+        <h2>三行命令跑通真机 GPX 轨迹与漂移仿真</h2>
+        <p>将开启开发者模式的测试 iPhone 通过 USB 连接电脑并点击“信任”，即可直接启动可视化工作台或命令行回放：</p>
+        <pre class="code-stage"><code># 1. 一行命令安装 GeoLab 公测版 (macOS / Linux)
+curl -fsSL https://fcharles-wy.github.io/vloc/install.sh | sh
+
+# 2. 检查真机连接与 DDI 就绪状态
+geolab devices
+
+# 3. 以 50 km/h (13.9 m/s) 车速并叠加 4.5 米多径漂移回放路测 GPX
+geolab replay ./field-route.gpx --speed 13.9 --jitter 4.5 --loop</code></pre>
+        <p>按下 Ctrl-C 停止时，引擎会自动发送 DVT 清理指令，手机即刻恢复真实硬件 GPS 信号。</p>
+      </section>
+
+      <section>
+        <h2>免费下载 GeoLab 公测全功能版</h2>
+        <p>公测期间，10 台设备并发控制、GPX/KML/GeoJSON 回放、隧道断信号模拟与 CI/MCP 自动化接口全部免费开放。</p>
+        <p><a href="../index.html#download" class="btn-hero">前往免费下载公测版</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="../site.js"></script>
+</body>
+</html>

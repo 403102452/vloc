@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoLab · Free Public Beta · Real-Device iOS Location QA Without Xcode</title>
+  <meta name="description" content="Free 2 MB Rust workbench and CLI to replay GPX routes, inject multipath GPS drift, verify geofences, and automate real-device iOS location QA on macOS, Windows, and Linux without Xcode.">
+  <link rel="canonical" href="https://fcharles-wy.github.io/vloc/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GeoLab · Real-Device iOS Location QA Without Xcode">
+  <meta property="og:description" content="2 MB pure Rust desktop workbench, CLI, REST API, and MCP server for multi-device iOS GPX telemetry, multipath drift, and China datum auditing. Free during Public Beta.">
+  <meta property="og:url" content="https://fcharles-wy.github.io/vloc/">
+  <meta property="og:image" content="https://fcharles-wy.github.io/vloc/og-card.svg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GeoLab · Real-Device iOS Location QA Without Xcode">
+  <meta name="twitter:description" content="Replay GPX routes, simulate GPS drift and tunnel dropouts, and drive real iPhones from CI or AI MCP agents. Free Public Beta.">
+  <meta name="twitter:image" content="https://fcharles-wy.github.io/vloc/og-card.svg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GeoLab Studio",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Windows, Linux",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "softwareVersion": "0.2.0",
+    "description": "Cross-platform iOS LBS testing, GPX telemetry replay, multipath drift simulation, and CI/MCP QA automation workbench built in Rust."
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <a href="#" class="wordmark">GeoLab</a>
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#workbench" data-i18n="navWorkbench">Workbench</a>
+        <a href="#download" data-i18n="navDownload">Download</a>
+        <a href="#automation" data-i18n="navCiMcp">CI &amp; MCP</a>
+        <a href="#guides" data-i18n="navGuides">Guides</a>
+        <a href="#pricing" data-i18n="navPricing">Public Beta</a>
+      </nav>
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="radiogroup" aria-label="Language" id="siteLangToggle">
+          <button type="button" role="radio" aria-checked="false" data-lang="zh">中文</button>
+          <button type="button" role="radio" aria-checked="true" data-lang="en" class="is-active">EN</button>
+        </div>
+        <a href="https://github.com/FCharles-Wy/vloc" target="_blank" rel="noopener" class="nav-cta" id="githubStarNavBtn">GitHub ★ Star</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-stage">
+      <div class="hero-copy">
+        <h1 data-i18n="heroTitle">Real-device iOS location QA without Xcode</h1>
+        <p data-i18n="heroSubtitle">Replay GPX telemetry, inject multipath GPS drift, and verify geofences across physical iPhones from a 2 MB Rust workbench. 100% free during Public Beta.</p>
+        <a href="#download" class="btn-hero" data-i18n="heroCta">Download free Public Beta</a>
+      </div>
+
+      <div class="interactive-preview" id="workbench">
+        <div class="preview-toolbar">
+          <div class="segmented" role="radiogroup" aria-label="Benchmark corridor" id="demoCorridorToggle">
+            <button type="button" role="radio" aria-checked="true" data-corridor="sf" class="is-active" data-i18n="corridorSf">San Francisco urban canyon</button>
+            <button type="button" role="radio" aria-checked="false" data-corridor="shanghai" data-i18n="corridorSh">Shanghai cross-river datum audit</button>
+            <button type="button" role="radio" aria-checked="false" data-corridor="tokyo" data-i18n="corridorTyo">Tokyo retail geofence loop</button>
+          </div>
+          <label class="drift-control">
+            <span data-i18n="driftLabel">Multipath drift</span>
+            <input type="range" id="demoDriftRange" min="0" max="25" step="1" value="6">
+            <code id="demoDriftReadout">6 m</code>
+          </label>
+        </div>
+
+        <canvas id="heroTelemetryCanvas" aria-label="Interactive multi-device GPX telemetry simulation"></canvas>
+
+        <div class="preview-readouts">
+          <div>
+            <span data-i18n="riderUnitLabel">Rider iPhone 16 Pro (WGS-84)</span>
+            <code id="demoRiderCoord">37.795500, -122.393700</code>
+          </div>
+          <div>
+            <span data-i18n="driverUnitLabel">Driver iPhone 15 (WGS-84)</span>
+            <code id="demoDriverCoord">37.789200, -122.401400</code>
+          </div>
+          <div>
+            <span data-i18n="datumShiftLabel">GCJ-02 / BD-09 datum shift</span>
+            <code id="demoDatumOffset">0.0 m (North America WGS-84)</code>
+          </div>
+          <div>
+            <span data-i18n="gfStateLabel">Geofence assertion state</span>
+            <code id="demoGeofenceState">Monitoring Montgomery 180 m boundary</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Instant Public Beta Download Hub -->
+    <section class="download-section" id="download">
+      <div class="section-container">
+        <div class="automation-header">
+          <h2 data-i18n="dlHeading">Install in ten seconds on macOS, Windows, or Linux</h2>
+          <p data-i18n="dlIntro">All Team and QA features (10-device synchronization, GPX drift, tunnel dropout, REST API, and MCP server) are unlocked out of the box with zero registration or license key required.</p>
+        </div>
+
+        <div class="install-box">
+          <div class="install-toolbar">
+            <div class="segmented code-tabs" role="tablist" id="installOsTabs">
+              <button type="button" role="tab" aria-selected="true" data-os="unix" class="is-active">macOS &amp; Linux (curl)</button>
+              <button type="button" role="tab" aria-selected="false" data-os="win">Windows (PowerShell)</button>
+            </div>
+            <button type="button" class="btn-copy-cmd" id="copyInstallCmdBtn" data-i18n="copyCmdBtn">Copy command</button>
+          </div>
+          <pre class="code-stage"><code id="installCmdText">curl -fsSL https://fcharles-wy.github.io/vloc/install.sh | sh &amp;&amp; geolab studio --open</code></pre>
+        </div>
+
+        <div class="binary-grid">
+          <a class="binary-row" href="https://github.com/FCharles-Wy/vloc/releases/latest/download/geolab-macos-arm64.tar.gz">
+            <strong>macOS (Apple Silicon M1-M5)</strong>
+            <code>geolab-macos-arm64.tar.gz</code>
+          </a>
+          <a class="binary-row" href="https://github.com/FCharles-Wy/vloc/releases/latest/download/geolab-macos-x64.tar.gz">
+            <strong>macOS (Intel x86_64)</strong>
+            <code>geolab-macos-x64.tar.gz</code>
+          </a>
+          <a class="binary-row" href="https://github.com/FCharles-Wy/vloc/releases/latest/download/geolab-windows-x64.tar.gz">
+            <strong>Windows 10 / 11 (64-bit)</strong>
+            <code>geolab-windows-x64.tar.gz</code>
+          </a>
+          <a class="binary-row" href="https://github.com/FCharles-Wy/vloc/releases/latest/download/geolab-linux-x64.tar.gz">
+            <strong>Linux (x86_64 / CI Runner)</strong>
+            <code>geolab-linux-x64.tar.gz</code>
+          </a>
+        </div>
+        <p class="release-telemetry" id="releaseStatsText">Latest build: v0.2.0 Public Beta · Open-core MIT repository on GitHub</p>
+      </div>
+    </section>
+
+    <section class="capabilities-section">
+      <div class="section-container">
+        <div class="editorial-split">
+          <div class="split-heading">
+            <h2 data-i18n="capHeading">Test the messy edge cases field drivers actually hit</h2>
+          </div>
+          <div class="split-prose">
+            <p data-i18n="capIntro">Static map pins miss the bugs that break ride-hail dispatch, turn-by-turn navigation, and fitness tracking in production. GeoLab drives official Apple DVT location services with deterministic physics so every QA run is reproducible.</p>
+            <ul class="capability-list">
+              <li data-i18n="capItem1">Deterministic Gaussian GPS drift: Stress-test Kalman filters and snap-to-road logic with seeded meter-accurate multipath noise.</li>
+              <li data-i18n="capItem2">Tunnel and garage signal dropouts: Freeze coordinate delivery mid-route to verify stale-fix recovery and dead-reckoning fallbacks.</li>
+              <li data-i18n="capItem3">Synchronized multi-device fleets: Move rider and courier iPhones simultaneously over USB or local Wi-Fi RPPairing from macOS, Windows, or Linux.</li>
+              <li data-i18n="capItem4">Sub-centimeter China datum auditing: Inspect WGS-84, GCJ-02, and BD-09 coordinates side by side with exact geodesic offset distance.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="automation-section" id="automation">
+      <div class="section-container">
+        <div class="automation-header">
+          <h2 data-i18n="autoHeading">Scriptable in CI pipelines and AI testing agents</h2>
+          <p data-i18n="autoIntro">Run headless location regression suites next to XCTest, Appium, or Maestro, or expose real iOS hardware directly to MCP-compatible coding agents.</p>
+        </div>
+
+        <div class="code-switcher-wrap">
+          <div class="segmented code-tabs" role="tablist" aria-label="Integration examples" id="codeTabs">
+            <button type="button" role="tab" aria-selected="true" data-snippet="cli" class="is-active" data-i18n="tabCli">Headless CLI</button>
+            <button type="button" role="tab" aria-selected="false" data-snippet="rest" data-i18n="tabRest">REST Automation API</button>
+            <button type="button" role="tab" aria-selected="false" data-snippet="mcp" data-i18n="tabMcp">AI Agent MCP Server</button>
+          </div>
+
+          <pre class="code-stage"><code id="codeStageContent"># Replay a field-recorded GPX track on physical iOS hardware without installing Xcode
+geolab replay ./tracks/embarcadero-pickup.gpx \
+  --speed 13.9 \
+  --jitter 4.5 \
+  --loop</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Public Beta Free Access Matrix -->
+    <section class="pricing-section" id="pricing">
+      <div class="section-container">
+        <div class="pricing-header">
+          <h2 data-i18n="priceHeading">Free full-feature access during Public Beta</h2>
+          <p data-i18n="priceIntro">We are opening all Indie Pro and Team QA capabilities at $0 while collecting engineering feedback. Download today with zero account signup or credit card.</p>
+        </div>
+
+        <div class="pricing-table">
+          <article class="tier-column">
+            <h3 data-i18n="t1Name">Community</h3>
+            <p class="tier-price"><span class="amount">$0</span> <span class="period" data-i18n="t1Period">forever (MIT open core)</span></p>
+            <p class="tier-desc" data-i18n="t1Desc">Single-device CLI coordinate injection and datum conversion for individual debugging.</p>
+            <ul class="tier-features">
+              <li data-i18n="t1F1">1 active USB iOS device</li>
+              <li data-i18n="t1F2">Static WGS-84, GCJ-02, and BD-09 fixes</li>
+              <li data-i18n="t1F3">Virtual QA sandbox preview</li>
+              <li data-i18n="t1F4">Open-source Rust CLI binary</li>
+            </ul>
+            <a href="https://github.com/FCharles-Wy/vloc" target="_blank" rel="noopener" class="btn-outline" data-i18n="t1Btn">View source on GitHub</a>
+          </article>
+
+          <article class="tier-column tier-featured">
+            <h3 data-i18n="t2Name">Indie Pro</h3>
+            <p class="tier-price"><s class="strike-price">$29/yr</s> <span class="amount">$0</span> <span class="period" data-i18n="betaFreePeriod">free in Public Beta</span></p>
+            <p class="tier-desc" data-i18n="t2Desc">Full desktop Studio workbench for iOS engineers testing routes and sensor anomalies.</p>
+            <ul class="tier-features">
+              <li data-i18n="t2F1">Up to 3 concurrent iOS devices (USB &amp; Wi-Fi)</li>
+              <li data-i18n="t2F2">GPX, KML, GeoJSON, and CSV route replay</li>
+              <li data-i18n="t2F3">Gaussian GPS drift &amp; tunnel dropout simulation</li>
+              <li data-i18n="t2F4">macOS, Windows, and Linux Studio app</li>
+            </ul>
+            <a href="#download" class="btn-primary-dark" data-i18n="betaDownloadBtn">Download free beta</a>
+          </article>
+
+          <article class="tier-column tier-featured">
+            <h3 data-i18n="t3Name">Team &amp; QA</h3>
+            <p class="tier-price"><s class="strike-price">$149/yr</s> <span class="amount">$0</span> <span class="period" data-i18n="betaFreePeriod">free in Public Beta</span></p>
+            <p class="tier-desc" data-i18n="t3Desc">Built for mobile QA teams running multi-device dispatch tests and CI automation.</p>
+            <ul class="tier-features">
+              <li data-i18n="t3F1">Up to 10 concurrent devices per runner</li>
+              <li data-i18n="t3F2">Headless REST API &amp; MCP Server for AI agents</li>
+              <li data-i18n="t3F3">Circular geofence Enter/Exit JSON reports</li>
+              <li data-i18n="t3F4">Priority iOS beta protocol updates</li>
+            </ul>
+            <a href="https://github.com/FCharles-Wy/vloc" target="_blank" rel="noopener" class="btn-primary-dark" data-i18n="starEarlyBirdBtn">Star on GitHub &amp; use free</a>
+          </article>
+
+          <article class="tier-column">
+            <h3 data-i18n="t4Name">Enterprise &amp; SDK</h3>
+            <p class="tier-price"><span class="amount" data-i18n="customLabel">Custom</span> <span class="period" data-i18n="t4Period">embeddable SDK</span></p>
+            <p class="tier-desc" data-i18n="t4Desc">Embeddable Rust and C ABI core library for device farms and automotive QA labs.</p>
+            <ul class="tier-features">
+              <li data-i18n="t4F1">Unlimited hardware device pools</li>
+              <li data-i18n="t4F2">Embeddable static library &amp; C header</li>
+              <li data-i18n="t4F3">Air-gapped site deployment</li>
+              <li data-i18n="t4F4">Custom protocol integration support</li>
+            </ul>
+            <a href="https://github.com/FCharles-Wy/vloc/issues/new" target="_blank" rel="noopener" class="btn-outline" data-i18n="t4Btn">Request SDK / feedback</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engineering Guides for Organic Search Traffic -->
+    <section class="guides-section" id="guides">
+      <div class="section-container">
+        <div class="automation-header">
+          <h2 data-i18n="guidesHeading">iOS location engineering &amp; QA technical guides</h2>
+          <p data-i18n="guidesIntro">Deep dives into Apple DVT protocols, multi-datum geodesy, and CI test automation.</p>
+        </div>
+
+        <div class="guides-list">
+          <a class="guide-link-row" href="./guides/ios-gpx-testing-without-xcode.html">
+            <strong data-i18n="g1Title">Simulate iOS 18+ GPX Routes on Windows, Linux &amp; macOS Without Xcode</strong>
+            <span data-i18n="g1Desc">How CoreDevice, RPPairing, and RSD tunnels enable real-device route replay from a 2 MB binary.</span>
+          </a>
+          <a class="guide-link-row" href="./guides/china-map-offset-wgs84-gcj02-bd09.html">
+            <strong data-i18n="g2Title">Fixing the 500m China Map Offset on iOS: WGS-84 vs GCJ-02 vs BD-09</strong>
+            <span data-i18n="g2Desc">Why map coordinates land blocks away on iOS hardware and how 30-round fixed-point inversion solves it.</span>
+          </a>
+          <a class="guide-link-row" href="./guides/ai-mcp-ios-location-automation.html">
+            <strong data-i18n="g3Title">Automate Real-Device iOS Location QA with AI Agents &amp; MCP</strong>
+            <span data-i18n="g3Desc">Wiring physical iPhones into Cursor, Claude Code, and headless GitHub Actions runners.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="compliance-section">
+      <div class="section-container">
+        <div class="editorial-split">
+          <div class="split-heading">
+            <h2 data-i18n="compHeading">Built strictly for authorized software engineering and QA</h2>
+          </div>
+          <div class="split-prose">
+            <p data-i18n="compP1">GeoLab communicates exclusively with Apple's official Developer Mode DVT LocationSimulation service on devices you own and pair explicitly. It never modifies third-party application binaries, never hooks system processes, and does not redistribute proprietary Apple disk images.</p>
+            <p data-i18n="compP2">Use of GeoLab to falsify workplace attendance, manipulate commercial dispatch platforms, or violate third-party terms of service is strictly prohibited under our End-User License Agreement.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-container footer-inner">
+      <div>
+        <strong class="footer-brand">GeoLab</strong>
+        <p class="footer-note" data-i18n="footerNote">Precision iOS LBS testing and telemetry simulation powered by Rust. Open Public Beta.</p>
+      </div>
+      <nav class="footer-links" aria-label="Legal and support">
+        <a href="https://github.com/FCharles-Wy/vloc" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/FCharles-Wy/vloc/releases" target="_blank" rel="noopener" data-i18n="footReleases">Releases</a>
+        <a href="./legal.html#terms" data-i18n="footTerms">Terms &amp; EULA</a>
+        <a href="./legal.html#privacy" data-i18n="footPrivacy">Privacy Policy</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="./site.js"></script>
+</body>
+</html>

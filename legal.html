@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Legal, EULA, Refund &amp; Privacy Policy · GeoLab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header legal-header is-scrolled">
+    <div class="header-inner">
+      <a href="./index.html" class="wordmark">GeoLab</a>
+      <nav class="main-nav" aria-label="Legal sections">
+        <a href="#terms" data-i18n="footTerms">Terms &amp; EULA</a>
+        <a href="#refunds" data-i18n="footRefunds">Refund Policy</a>
+        <a href="#privacy" data-i18n="footPrivacy">Privacy Policy</a>
+        <a href="#contact" data-i18n="footContact">Contact</a>
+      </nav>
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="radiogroup" aria-label="Language" id="siteLangToggle">
+          <button type="button" role="radio" aria-checked="false" data-lang="zh">中文</button>
+          <button type="button" role="radio" aria-checked="true" data-lang="en" class="is-active">EN</button>
+        </div>
+        <a href="./index.html#pricing" class="nav-cta" data-i18n="navPricing">Pricing</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-sheet">
+    <!-- English Legal Sheet -->
+    <div data-lang-block="en">
+      <h1>Terms of Service, EULA &amp; Policies</h1>
+      <p>Effective date: December 28, 2026. These terms govern your download, licensing, and use of GeoLab Studio, the GeoLab CLI, and associated SDK components.</p>
+
+      <section id="terms">
+        <h2>End-User License Agreement &amp; Permitted Use</h2>
+        <p>GeoLab is a software engineering, quality assurance, and automated testing tool designed to communicate with Apple's official Developer Mode DVT LocationSimulation service on devices owned or lawfully controlled by the licensee.</p>
+        <ul>
+          <li><strong>Authorized engineering use only:</strong> You are granted a non-exclusive, non-transferable license to use GeoLab solely for application development, location-based service QA testing, automated CI regression suites, and personal geographic privacy research.</li>
+          <li><strong>Strict prohibition of abuse and fraud:</strong> You must not use GeoLab to falsify employee timekeeping or workplace attendance systems, manipulate ride-hailing or delivery dispatch platforms, conduct fraudulent transactions, bypass third-party anti-cheat or security controls, or violate any applicable local or national law.</li>
+          <li><strong>No third-party binary modification:</strong> GeoLab does not hook, patch, or modify third-party applications, nor does it bundle or redistribute proprietary Apple Developer Disk Images (DDI). Users are responsible for obtaining Xcode and Apple developer resources under their own Apple Developer agreement.</li>
+          <li><strong>Termination upon violation:</strong> Any use of GeoLab in connection with unlawful activity or commercial fraud automatically terminates your license without notice.</li>
+        </ul>
+      </section>
+
+      <section id="refunds">
+        <h2>14-Day Refund Policy</h2>
+        <p>We encourage all customers to evaluate GeoLab using the free Community CLI or the built-in 14-day local evaluation mode prior to purchasing.</p>
+        <p>If a paid Indie Pro or Team license does not meet your engineering workflow requirements, you may request a full refund within 14 calendar days of your initial purchase date by emailing support with your order number. Upon refund approval, the corresponding offline license ID is revoked for future updates.</p>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy Policy &amp; Zero-Telemetry Architecture</h2>
+        <p>GeoLab is engineered for enterprise and air-gapped QA environments where test routes and device identifiers are confidential intellectual property.</p>
+        <ul>
+          <li><strong>100% local execution:</strong> All USB Lockdown, local Wi-Fi RPPairing tunnels, GPX route simulations, and coordinate conversions execute locally on your workstation. GeoLab transmits zero GPS coordinates, device UDIDs, or usage analytics to external servers.</li>
+          <li><strong>Offline Ed25519 license verification:</strong> Paid license keys are verified locally using an embedded Ed25519 public key without phoning home.</li>
+          <li><strong>Checkout data processing:</strong> Payment processing, invoicing, and sales tax compliance are handled by our authorized Merchant of Record (Paddle / Lemon Squeezy). We store only your order identifier, licensed email address, and license tier metadata required to issue or recover your key.</li>
+        </ul>
+      </section>
+
+      <section id="contact">
+        <h2>Contact &amp; Vendor Information</h2>
+        <p>For technical support, enterprise invoicing, refund requests, or compliance inquiries, contact our engineering desk:</p>
+        <ul>
+          <li><strong>General &amp; license support:</strong> <code>support@geolab-qa.dev</code></li>
+          <li><strong>Enterprise &amp; B2B procurement:</strong> <code>sales@geolab-qa.dev</code></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Chinese Legal Sheet -->
+    <div data-lang-block="zh" hidden>
+      <h1>服务条款、最终用户许可协议 (EULA) 与隐私政策</h1>
+      <p>生效日期：2026 年 12 月 28 日。本条款适用于您下载、获取授权及使用 GeoLab Studio 桌面工作台、GeoLab CLI 命令行工具及相关 SDK 组件。</p>
+
+      <section>
+        <h2>最终用户许可协议与合法用途限定</h2>
+        <p>GeoLab 是一款专为软件研发工程、质量保障（QA）与自动化测试打造的专业开发工具，仅在被许可人自有或合法管理的测试终端上调用 Apple 官方开发者模式 DVT LocationSimulation 服务。</p>
+        <ul>
+          <li><strong>仅限合法研发与测试用途：</strong>您获授非独占、不可转让的使用许可，仅可将 GeoLab 用于移动应用开发、LBS 定位功能测试、CI/CD 自动化回归测试及个人地理隐私安全研究。</li>
+          <li><strong>严禁违规、作弊与黑灰产滥用：</strong>严禁将本软件用于伪造企业考勤打卡、干扰网约车或外卖配送平台派单秩序、实施刷单或商业欺诈、绕过第三方应用风控检测，或从事任何违反法律法规的活动。</li>
+          <li><strong>零第三方程序篡改与官方组件合规：</strong>GeoLab 不对任何第三方应用程序实施进程注入、Hook 或二进制修改，亦不捆绑或分发受 Apple Inc. 版权保护的 DeveloperDiskImage (DDI) 镜像文件。</li>
+          <li><strong>违约自动终止：</strong>一旦将本软件用于任何违法违规或商业欺诈行为，您的使用授权将自动终止且不予退费，一切法律后果由违规使用方独立承担。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>14 天无理由退款政策</h2>
+        <p>我们建议所有用户在购买前，优先使用免费开源的 Community CLI 或内置的 14 天全功能本地评估模式验证您的测试工作流。</p>
+        <p>如购买 Indie Pro 或 Team 授权后未能满足您的研发测试需求，您可在首次付款之日起 14 个自然日内发送订单号至支持邮箱申请全额退款。</p>
+      </section>
+
+      <section>
+        <h2>隐私政策与零遥测本地架构</h2>
+        <p>GeoLab 专为企业级与内网隔离测试实验室设计，充分保护您的路测轨迹数据与测试设备资产隐私：</p>
+        <ul>
+          <li><strong>100% 本地闭环执行：</strong>所有 USB Lockdown 连接、局域网 Wi-Fi RPPairing 隧道、GPX 轨迹仿真与坐标系转换均在您的本地工作站完成，绝不向外部服务器上传任何 GPS 坐标、设备 UDID 或行为统计。</li>
+          <li><strong>离线 Ed25519 密码学验签：</strong>商业授权密钥通过客户端内置的 Ed25519 公钥在本地离线完成验签，无需联网鉴权。</li>
+          <li><strong>订单与开票数据处理：</strong>线上支付、税务合规与电子发票由授权支付服务商（Paddle / Lemon Squeezy）或对公签约主体处理，仅留存签发和找回密钥所需的订单编号与授权邮箱。</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>联系我们与企业采购</h2>
+        <p>如需技术支持、国内企业对公合同签约与增值税专票开具、或退款申请，请联系：</p>
+        <ul>
+          <li><strong>技术支持与授权服务：</strong><code>support@geolab-qa.dev</code></li>
+          <li><strong>企业 B2B 采购与 SDK 合作：</strong><code>sales@geolab-qa.dev</code></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script src="./site.js"></script>
+</body>
+</html>

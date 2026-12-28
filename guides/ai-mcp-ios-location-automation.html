@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Automate Real-Device iOS Location QA with AI Agents &amp; MCP · GeoLab</title>
+  <meta name="description" content="Connect physical iOS test devices to Cursor, Claude Code, and CI pipelines using GeoLab's built-in Model Context Protocol (MCP) server and headless REST API.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="site-header legal-header is-scrolled">
+    <div class="header-inner">
+      <a href="../index.html" class="wordmark">GeoLab</a>
+      <nav class="main-nav" aria-label="Guide navigation">
+        <a href="../index.html#workbench" data-i18n="navWorkbench">Workbench</a>
+        <a href="../index.html#download" data-i18n="navDownload">Download</a>
+        <a href="../index.html#guides" data-i18n="navGuides">Guides</a>
+      </nav>
+      <div class="header-actions">
+        <div class="segmented lang-switch" role="radiogroup" aria-label="Language" id="siteLangToggle">
+          <button type="button" role="radio" aria-checked="false" data-lang="zh">中文</button>
+          <button type="button" role="radio" aria-checked="true" data-lang="en" class="is-active">EN</button>
+        </div>
+        <a href="../index.html#download" class="nav-cta" data-i18n="navCta">Free Public Beta</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal-sheet">
+    <div data-lang-block="en">
+      <h1>Automate Real-Device iOS Location QA with AI Agents &amp; MCP</h1>
+      <p>GeoLab ships a native JSON-RPC 2.0 Model Context Protocol (MCP) server inside the same 2 MB binary. AI coding and QA agents in Cursor, Claude Code, and Antigravity can inspect attached iPhones, replay GPX routes, inject tunnel dropouts, and assert circular geofence transitions automatically.</p>
+
+      <section>
+        <h2>Register GeoLab in Your MCP Client</h2>
+        <pre class="code-stage"><code>{
+  "mcpServers": {
+    "geolab-ios-qa": {
+      "command": "geolab",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+        <p>Once connected, your agent gains structured access to <code>geolab_list_devices</code>, <code>geolab_set_location</code>, <code>geolab_start_route</code>, <code>geolab_control_route</code>, <code>geolab_upsert_geofence</code>, <code>geolab_convert_coordinates</code>, and <code>geolab_clear_location</code>.</p>
+      </section>
+
+      <section>
+        <h2>Headless REST API for GitHub Actions &amp; Appium</h2>
+        <p>For deterministic CI pipelines, run <code>geolab serve --port 19527 --token $CI_SECRET</code> on your self-hosted runner and drive multi-device coordinates from Pytest, XCTest, or Maestro scripts over localhost HTTP.</p>
+        <p><a href="../index.html#download" class="btn-hero">Download GeoLab Public Beta</a></p>
+      </section>
+    </div>
+
+    <div data-lang-block="zh" hidden>
+      <h1>用 AI Agent 与 MCP 协议全自动执行 iOS 真机定位与地理围栏回归测试</h1>
+      <p>GeoLab 在同一个 2 MB 二进制程序中原生内置了标准 JSON-RPC 2.0 Model Context Protocol (MCP) 服务。你可以将连接在电脑上的真实测试 iPhone 直接暴露给 Cursor、Claude Code 或 Antigravity，用自然语言指令自动完成多机轨迹回放、隧道断信号压测与围栏进出断言。</p>
+
+      <section>
+        <h2>一步接入 MCP 客户端配置</h2>
+        <pre class="code-stage"><code>{
+  "mcpServers": {
+    "geolab-ios-qa": {
+      "command": "geolab",
+      "args": ["mcp"]
+    }
+  }
+}</code></pre>
+        <p>接入后 AI Agent 即可直接调用 7 个结构化测试工具：<code>geolab_list_devices</code>、<code>geolab_set_location</code>、<code>geolab_start_route</code>、<code>geolab_control_route</code>、<code>geolab_upsert_geofence</code>、<code>geolab_convert_coordinates</code> 与 <code>geolab_clear_location</code>。</p>
+      </section>
+
+      <section>
+        <h2>配合 GitHub Actions 与 Appium 运行无头 CI 回归</h2>
+        <p>在自托管真机测试节点运行 <code>geolab serve --port 19527 --token $CI_SECRET</code>，即可通过本地 REST 接口在 Pytest、XCTest 或 Maestro 自动化脚本中精确编排多台测试机移动。</p>
+        <p><a href="../index.html#download" class="btn-hero">前往免费下载公测版</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="../site.js"></script>
+</body>
+</html>
