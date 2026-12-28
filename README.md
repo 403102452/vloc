@@ -26,7 +26,7 @@
   ```text
   https://raw.githubusercontent.com/FCharles-Wy/vloc/main/source.json
   ```
-- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 最新版本 `0.1.2 (3)` · 架构 `arm64` · 最低系统 `iOS 17.0`
+- **应用信息**：显示名称 `虚拟定位` · 默认 Bundle ID `com.vloc.app` · 最新版本 `0.1.3 (4)` · 架构 `arm64` · 最低系统 `iOS 17.0`
 
 **签名安装方式（任选其一）**：
 - **手机端已有签名工具**（如 **SideStore** / **Feather** / **AltStore** / **TrollStore** / 各类自签工具）：将 `VLoc.ipa` 发送到手机，直接导入签名安装即可（免费 Apple ID 使用 SideStore 每 7 天可在手机端一键无线续签）。
