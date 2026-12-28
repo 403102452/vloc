@@ -70,13 +70,58 @@ jobs:
           path: build/VLoc.ipa
           retention-days: 30
 
-      - name: Publish GitHub Release (on tag push)
+      - name: Publish GitHub Release & Update AltStore/SideStore Source (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          VER="${TAG#v}"
+          IPA_SIZE=$(wc -c < build/VLoc.ipa | tr -d ' ')
+          NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          DL_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/VLoc.ipa"
+
           gh release create "$TAG" build/VLoc.ipa \
             --title "VLoc $TAG" \
-            --notes "iOS 17.4~27+ 独立虚拟定位工具（Rust 核心，arm64 未签名 IPA）。下载后可通过 iLoader / SideStore / 自签工具安装，详见 README。" \
+            --notes "iOS 17.4~27+ 独立虚拟定位工具（Rust 核心，arm64 未签名 IPA）。已安装用户可在 App 内点击「一键更新」或通过 SideStore / Feather 软件源免电脑无线覆盖升级。" \
             || gh release upload "$TAG" build/VLoc.ipa --clobber
+
+          # 自动将新版本信息同步写入 main 分支的 source.json，向所有订阅软件源的手机端推送更新
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+
+          python3 - "$VER" "$IPA_SIZE" "$NOW_ISO" "$DL_URL" <<'PY'
+          import json, sys, pathlib
+          ver, size, now_iso, dl_url = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+          p = pathlib.Path("source.json")
+          if not p.exists():
+              sys.exit(0)
+          data = json.loads(p.read_text(encoding="utf-8"))
+          app = data["apps"][0]
+          desc = f"VLoc v{ver} 自动构建发布：支持手机端 SideStore / Feather 免电脑无线覆盖升级（保留原有 RPPairing 配对凭据与 DDI）。"
+          app["version"] = ver
+          app["versionDate"] = now_iso
+          app["versionDescription"] = desc
+          app["downloadURL"] = dl_url
+          app["size"] = size
+          versions = [v for v in app.get("versions", []) if v.get("version") != ver]
+          versions.insert(0, {
+              "version": ver,
+              "date": now_iso,
+              "localizedDescription": desc,
+              "downloadURL": dl_url,
+              "size": size,
+              "minOSVersion": "17.0"
+          })
+          app["versions"] = versions[:15]
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+
+          if ! git diff --quiet source.json; then
+            git add source.json
+            git commit -m "chore: auto-update AltStore/SideStore source.json for ${TAG} [skip ci]"
+            git push origin main
+          fi

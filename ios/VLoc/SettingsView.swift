@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject var engine: Engine
+    @ObservedObject private var updater = AppUpdater.shared
     @Environment(\.dismiss) private var dismiss
     @State private var importing = false
     @State private var error: String?
@@ -57,6 +58,49 @@ struct SettingsView: View {
                 Section {
                     row("开发者模式", ok: nil, detail: "设置 → 隐私与安全性")
                 } header: { Text("5. 系统设置") }
+
+                Section {
+                    LabeledContent("当前版本") {
+                        Text("v\(updater.currentVersion) (\(updater.currentBuild))")
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                    Button {
+                        Task { await updater.checkForUpdates(manual: true) }
+                    } label: {
+                        HStack {
+                            Text(updater.isChecking ? "正在检查更新…" : "立即检查更新")
+                            Spacer()
+                            if updater.isChecking { ProgressView() }
+                        }
+                    }
+                    .disabled(updater.isChecking)
+
+                    if let up = updater.availableUpdate {
+                        Button { updater.installViaSideStore() } label: {
+                            Label("通过 SideStore 一键升级至 v\(up.version)", systemImage: "iphone.and.arrow.forward")
+                        }
+                        Button { updater.installViaFeather() } label: {
+                            Label("通过 Feather 一键升级至 v\(up.version)", systemImage: "sparkles")
+                        }
+                        Button { updater.downloadIPADirectly() } label: {
+                            Label("浏览器直接下载 VLoc.ipa (v\(up.version))", systemImage: "arrow.down.circle")
+                        }
+                    }
+
+                    Button { updater.addSourceToSideStore() } label: {
+                        Label("一键添加 SideStore 软件源（自动推送更新）", systemImage: "bell.badge")
+                    }
+                    Button { updater.copySourceURL() } label: {
+                        Label("复制通用软件源链接（SideStore / Feather）", systemImage: "doc.on.doc")
+                    }
+
+                    if let msg = updater.checkMessage {
+                        Text(msg).font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: { Text("6. 免电脑无线更新") } footer: {
+                    Text("通过 SideStore / Feather 添加软件源或点击一键升级，可在手机端直接无线重签覆盖更新，原有 RPPairing 配对凭据与 DDI 镜像会自动保留，全程无需连接电脑。")
+                }
             }
             .navigationTitle("设置")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }

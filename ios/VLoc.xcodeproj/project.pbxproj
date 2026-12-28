@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5FE8DE191F4F0BF14ACF7CBD /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BAE3A8C25755F1532CDF5FD /* Engine.swift */; };
+		A74DDC9DDEABDF000E3B1D57 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204B5BA3AAC377F636FCDFFB /* Updater.swift */; };
 		AAADDF48866BC3EF6FC7995D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446ADD8383AB2E9EEE1ED618 /* ContentView.swift */; };
 		B4A638896034A2CF291B425C /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4CA41DED44AD577C154DA969 /* Security.framework */; };
 		DF5EC2676C0DD0106BC80361 /* VLocApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5443DDDA877F31CF801513CE /* VLocApp.swift */; };
@@ -17,6 +18,7 @@
 
 /* Begin PBXFileReference section */
 		1BAE3A8C25755F1532CDF5FD /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		204B5BA3AAC377F636FCDFFB /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		40063EF75ACEE6C4D4CE3238 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		446ADD8383AB2E9EEE1ED618 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		450F3855CE8CA73AE39FA369 /* VLoc-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "VLoc-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -56,6 +58,7 @@
 				40063EF75ACEE6C4D4CE3238 /* Info.plist */,
 				E926E8896E5992513E938677 /* PortResolver.swift */,
 				E0A27AA5569F5D7DFBA20A4F /* SettingsView.swift */,
+				204B5BA3AAC377F636FCDFFB /* Updater.swift */,
 				450F3855CE8CA73AE39FA369 /* VLoc-Bridging-Header.h */,
 				5443DDDA877F31CF801513CE /* VLocApp.swift */,
 			);
@@ -165,6 +168,7 @@
 				5FE8DE191F4F0BF14ACF7CBD /* Engine.swift in Sources */,
 				F5AB4EBF411F4AF5B1DE733B /* PortResolver.swift in Sources */,
 				FE38496DC496F20F8EA6C893 /* SettingsView.swift in Sources */,
+				A74DDC9DDEABDF000E3B1D57 /* Updater.swift in Sources */,
 				DF5EC2676C0DD0106BC80361 /* VLocApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -207,7 +211,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -221,7 +225,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -311,7 +315,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -331,7 +335,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.1.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

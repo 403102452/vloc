@@ -4,6 +4,7 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject var engine: Engine
+    @StateObject private var updater = AppUpdater.shared
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 39.908722, longitude: 116.397499),
         span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)))
@@ -32,6 +33,9 @@ struct ContentView: View {
 
             VStack(spacing: 8) {
                 searchBar
+                if updater.shouldShowBanner, let up = updater.availableUpdate {
+                    updateBanner(up)
+                }
                 if !results.isEmpty { resultList }
             }
             .padding(.horizontal, 14)
@@ -41,6 +45,56 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(engine) }
         .onAppear { if !engine.hasPairing { showSettings = true } }
+        .task { await updater.checkOnLaunch() }
+    }
+
+    // MARK: 新版本免电脑一键更新横幅
+    private func updateBanner(_ up: ReleaseUpdate) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.title3)
+                .foregroundStyle(.blue)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("发现新版本 v\(up.version)")
+                    .font(.subheadline.weight(.semibold))
+                Text(up.notes.isEmpty ? "覆盖安装自动保留配对凭据与 DDI，无需连电脑" : up.notes)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            Menu {
+                Button { updater.installViaSideStore() } label: {
+                    Label("通过 SideStore 免电脑更新", systemImage: "iphone.and.arrow.forward")
+                }
+                Button { updater.installViaFeather() } label: {
+                    Label("通过 Feather 免电脑更新", systemImage: "sparkles")
+                }
+                Button { updater.installViaAltStore() } label: {
+                    Label("通过 AltStore 更新", systemImage: "arrow.triangle.2.circlepath")
+                }
+                Divider()
+                Button { updater.downloadIPADirectly() } label: {
+                    Label("浏览器直接下载 VLoc.ipa", systemImage: "safari")
+                }
+            } label: {
+                Text("一键更新")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color.blue, in: Capsule())
+                    .foregroundStyle(.white)
+            }
+            Button { updater.dismissBanner() } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
     }
 
     // MARK: 搜索
