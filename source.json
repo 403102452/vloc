@@ -20,17 +20,17 @@
       "tintColor": "#0066FF",
       "category": "utilities",
       "version": "0.1.4",
-      "versionDate": "2026-12-28T14:20:00+08:00",
-      "versionDescription": "精简端内更新操作为一键直达；修复更新源校验杜绝非 IPA 版本误报；规范纯语义化版本号展示。",
+      "versionDate": "2026-12-28T06:25:47Z",
+      "versionDescription": "VLoc v0.1.4 自动构建发布：支持手机端 SideStore / Feather 免电脑无线覆盖升级（保留原有 RPPairing 配对凭据与 DDI）。",
       "downloadURL": "https://github.com/FCharles-Wy/vloc/releases/download/v0.1.4/VLoc.ipa",
-      "size": 3244377,
+      "size": 3240755,
       "versions": [
         {
           "version": "0.1.4",
-          "date": "2026-12-28T14:20:00+08:00",
-          "localizedDescription": "精简端内更新操作为一键直达；修复更新源校验杜绝非 IPA 版本误报；规范纯语义化版本号展示。",
+          "date": "2026-12-28T06:25:47Z",
+          "localizedDescription": "VLoc v0.1.4 自动构建发布：支持手机端 SideStore / Feather 免电脑无线覆盖升级（保留原有 RPPairing 配对凭据与 DDI）。",
           "downloadURL": "https://github.com/FCharles-Wy/vloc/releases/download/v0.1.4/VLoc.ipa",
-          "size": 3244377,
+          "size": 3240755,
           "minOSVersion": "17.0"
         },
         {
