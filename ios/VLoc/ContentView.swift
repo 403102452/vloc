@@ -5,28 +5,57 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var engine: Engine
     @StateObject private var updater = AppUpdater.shared
+    @StateObject private var favorites = FavoriteStore.shared
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 39.908722, longitude: 116.397499),
         span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)))
     @State private var pin = CLLocationCoordinate2D(latitude: 39.908722, longitude: 116.397499)
+    @State private var selectedLabel = ""
+    @State private var selectedSubtitle = ""
     @State private var query = ""
     @State private var results: [MKMapItem] = []
     @State private var showSettings = false
+    @State private var showFavorites = false
+    @State private var showAddFavorite = false
+    @State private var favoriteNameInput = ""
     @State private var editing = false
     @State private var latText = ""
     @State private var lonText = ""
+
+    private var matchedFavorite: FavoritePlace? {
+        favorites.match(coordinate: pin)
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
             MapReader { proxy in
                 Map(position: $camera) {
+                    ForEach(favorites.places) { place in
+                        Annotation(place.name, coordinate: place.coordinate, anchor: .center) {
+                            Button {
+                                focus(on: place.coordinate, name: place.name, subtitle: place.subtitle)
+                            } label: {
+                                Image(systemName: "star.circle.fill")
+                                    .font(.title3)
+                                    .foregroundStyle(.orange, .white)
+                                    .shadow(radius: 2, y: 1)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+
                     Annotation("", coordinate: pin, anchor: .bottom) {
                         PinView(active: engine.status.isActive)
                     }
                 }
                 .mapControls { MapCompass(); MapScaleView() }
                 .onTapGesture { pt in
-                    if let c = proxy.convert(pt, from: .local) { pin = c; hideKeyboard() }
+                    if let c = proxy.convert(pt, from: .local) {
+                        pin = c
+                        selectedLabel = ""
+                        selectedSubtitle = ""
+                        hideKeyboard()
+                    }
                 }
                 .ignoresSafeArea()
             }
@@ -44,11 +73,34 @@ struct ContentView: View {
             VStack { Spacer(); controlCard }
         }
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(engine) }
+        .sheet(isPresented: $showFavorites) {
+            FavoritesSheet(
+                store: favorites,
+                onSelect: { place, startNow in
+                    focus(on: place.coordinate, name: place.name, subtitle: place.subtitle)
+                    showFavorites = false
+                    if startNow {
+                        engine.simulate(place.coordinate)
+                    }
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .alert("收藏当前地点", isPresented: $showAddFavorite) {
+            TextField("例如：公司、家里", text: $favoriteNameInput)
+            Button("取消", role: .cancel) {}
+            Button("保存") {
+                favorites.add(name: favoriteNameInput, subtitle: selectedSubtitle, coordinate: pin)
+            }
+        } message: {
+            Text(String(format: "%.6f, %.6f", pin.latitude, pin.longitude))
+        }
         .onAppear { if !engine.hasPairing { showSettings = true } }
         .task { await updater.checkOnLaunch() }
     }
 
-    // MARK: 新版本极简一键更新横幅
+    // MARK: 新版本更新横幅
     private func updateBanner(_ up: ReleaseUpdate) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.down.circle.fill")
@@ -57,14 +109,14 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("发现新版本 v\(up.version)")
                     .font(.subheadline.weight(.semibold))
-                Text("直接覆盖升级，保留原有配对配置")
+                Text("在 SideStore 一键覆盖升级，保留配置")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Button { updater.installLatest() } label: {
-                Text("更新")
+            Button { updater.openSideStoreForUpdate() } label: {
+                Text("去更新")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -83,7 +135,7 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.08), radius: 10, y: 3)
     }
 
-    // MARK: 搜索
+    // MARK: 搜索栏
     private var searchBar: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -94,10 +146,16 @@ struct ContentView: View {
                 Button { query = ""; results = [] } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
             }
             Divider().frame(height: 20)
+            Button { showFavorites = true } label: {
+                Image(systemName: favorites.places.isEmpty ? "star" : "star.fill")
+                    .foregroundStyle(favorites.places.isEmpty ? Color.primary : Color.orange)
+            }
+            .accessibilityLabel("收藏地点")
             Button { showSettings = true } label: {
                 Image(systemName: engine.hasPairing ? "gearshape" : "exclamationmark.triangle.fill")
                     .foregroundStyle(engine.hasPairing ? Color.primary : Color.orange)
             }
+            .accessibilityLabel("设置")
         }
         .padding(.horizontal, 14).frame(height: 48)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -109,9 +167,11 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(results, id: \.self) { item in
                     Button {
-                        let c = item.placemark.coordinate
-                        pin = c
-                        camera = .region(MKCoordinateRegion(center: c, span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)))
+                        focus(
+                            on: item.placemark.coordinate,
+                            name: item.name ?? "",
+                            subtitle: item.placemark.title ?? ""
+                        )
                         results = []; hideKeyboard()
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -130,6 +190,16 @@ struct ContentView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
+    private func focus(on coord: CLLocationCoordinate2D, name: String = "", subtitle: String = "") {
+        pin = coord
+        selectedLabel = name
+        selectedSubtitle = subtitle
+        camera = .region(MKCoordinateRegion(
+            center: coord,
+            span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)
+        ))
+    }
+
     private func search() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { results = []; return }
@@ -145,13 +215,33 @@ struct ContentView: View {
     // MARK: 控制卡片
     private var controlCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            HStack(spacing: 8) {
                 StatusDot(status: engine.status)
-                Text(engine.status.isActive ? "模拟定位生效中" : "选择位置")
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(engine.status.isActive ? "模拟定位生效中" : "选择位置")
+                        .font(.headline)
+                    if let fav = matchedFavorite {
+                        Text("已收藏：\(fav.name)")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                    } else if !selectedLabel.isEmpty {
+                        Text(selectedLabel)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer()
+                Button { toggleFavorite() } label: {
+                    Image(systemName: matchedFavorite != nil ? "star.fill" : "star")
+                        .foregroundStyle(matchedFavorite != nil ? Color.orange : Color.primary)
+                }
+                .buttonStyle(.bordered).clipShape(Circle())
+                .accessibilityLabel(matchedFavorite != nil ? "取消收藏" : "收藏此地点")
+
                 Button { startEdit() } label: { Image(systemName: "square.and.pencil") }
                     .buttonStyle(.bordered).clipShape(Circle())
+                    .accessibilityLabel("手动输入坐标")
             }
 
             if editing {
@@ -199,6 +289,15 @@ struct ContentView: View {
         .padding(.horizontal, 12).padding(.bottom, 8)
     }
 
+    private func toggleFavorite() {
+        if let existing = matchedFavorite {
+            favorites.remove(id: existing.id)
+        } else {
+            favoriteNameInput = selectedLabel.isEmpty ? "" : selectedLabel
+            showAddFavorite = true
+        }
+    }
+
     private func startEdit() {
         latText = String(format: "%.6f", pin.latitude)
         lonText = String(format: "%.6f", pin.longitude)
@@ -207,14 +306,109 @@ struct ContentView: View {
 
     private func applyEdit() {
         if let a = Double(latText), let b = Double(lonText), abs(a) <= 90, abs(b) <= 180 {
-            pin = CLLocationCoordinate2D(latitude: a, longitude: b)
-            camera = .region(MKCoordinateRegion(center: pin, span: MKCoordinateSpan(latitudeDelta: 0.01, longitudeDelta: 0.01)))
+            focus(on: CLLocationCoordinate2D(latitude: a, longitude: b))
         }
         editing = false; hideKeyboard()
     }
 
     private func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+// MARK: - 收藏地点弹窗
+struct FavoritesSheet: View {
+    @ObservedObject var store: FavoriteStore
+    var onSelect: (FavoritePlace, Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var renamingPlace: FavoritePlace?
+    @State private var renameText = ""
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if store.places.isEmpty {
+                    ContentUnavailableView(
+                        "暂无收藏地点",
+                        systemImage: "star.slash",
+                        description: Text("在地图上选好位置后，点击底部卡片右上角的星标即可收藏")
+                    )
+                } else {
+                    List {
+                        ForEach(store.places) { place in
+                            HStack(spacing: 12) {
+                                Button {
+                                    onSelect(place, false)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(place.name)
+                                            .font(.body.weight(.medium))
+                                            .foregroundStyle(.primary)
+                                        if !place.subtitle.isEmpty {
+                                            Text(place.subtitle)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
+                                        Text(String(format: "%.6f, %.6f", place.latitude, place.longitude))
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.tertiary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    onSelect(place, true)
+                                } label: {
+                                    Image(systemName: "location.north.circle.fill")
+                                        .font(.title2)
+                                        .foregroundStyle(.blue)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("立即定位到\(place.name)")
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    store.remove(id: place.id)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                                Button {
+                                    renamingPlace = place
+                                    renameText = place.name
+                                } label: {
+                                    Label("重命名", systemImage: "pencil")
+                                }
+                                .tint(.orange)
+                            }
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+            }
+            .navigationTitle("收藏地点")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .alert("重命名地点", isPresented: Binding(
+                get: { renamingPlace != nil },
+                set: { if !$0 { renamingPlace = nil } }
+            )) {
+                TextField("地点名称", text: $renameText)
+                Button("取消", role: .cancel) { renamingPlace = nil }
+                Button("保存") {
+                    if let p = renamingPlace {
+                        store.rename(id: p.id, to: renameText)
+                    }
+                    renamingPlace = nil
+                }
+            }
+        }
     }
 }
 
