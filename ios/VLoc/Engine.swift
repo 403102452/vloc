@@ -58,7 +58,12 @@ final class Engine: NSObject, ObservableObject {
     static var rpPairingURL: URL { supportDir.appendingPathComponent("rp_pairing.plist") }
     static var ddiDir: URL { supportDir.appendingPathComponent("DDI", isDirectory: true) }
     static let ddiFiles = ["Image.dmg", "Image.dmg.trustcache", "BuildManifest.plist"]
-    static let ddiBase = "https://github.com/doronz88/DeveloperDiskImage/raw/main/PersonalizedImages/Xcode_iOS_DDI_Personalized/"
+    static let ddiRawPath = "https://raw.githubusercontent.com/doronz88/DeveloperDiskImage/main/PersonalizedImages/Xcode_iOS_DDI_Personalized/"
+    static let ddiBases = [
+        "https://ghfast.top/" + ddiRawPath,
+        "https://gh-proxy.com/" + ddiRawPath,
+        ddiRawPath
+    ]
 
     override init() {
         super.init()
@@ -100,21 +105,44 @@ final class Engine: NSObject, ObservableObject {
         refreshFiles()
     }
 
-    // MARK: DDI 下载
+    // MARK: DDI 下载（多源自动回退 + 超时控制）
     func downloadDDI() async {
         try? FileManager.default.createDirectory(at: Self.ddiDir, withIntermediateDirectories: true)
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.timeoutIntervalForRequest = 20
+        cfg.timeoutIntervalForResource = 120
+        let session = URLSession(configuration: cfg)
+        defer { session.finishTasksAndInvalidate() }
+
         do {
             for (i, name) in Self.ddiFiles.enumerated() {
-                ddiProgress = "下载 \(i + 1)/\(Self.ddiFiles.count)：\(name)"
-                let (tmp, resp) = try await URLSession.shared.download(from: URL(string: Self.ddiBase + name)!)
-                guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+                ddiProgress = "下载 \(i + 1)/\(Self.ddiFiles.count)：\(name)…"
+                var lastError: Error = URLError(.cannotConnectToHost)
+                var downloadedTmp: URL?
+
+                for base in Self.ddiBases {
+                    guard let url = URL(string: base + name) else { continue }
+                    do {
+                        let (tmp, resp) = try await session.download(from: url)
+                        if (resp as? HTTPURLResponse)?.statusCode == 200 {
+                            downloadedTmp = tmp
+                            break
+                        }
+                        try? FileManager.default.removeItem(at: tmp)
+                        lastError = URLError(.badServerResponse)
+                    } catch {
+                        lastError = error
+                    }
+                }
+
+                guard let tmp = downloadedTmp else { throw lastError }
                 let dst = Self.ddiDir.appendingPathComponent(name)
                 try? FileManager.default.removeItem(at: dst)
                 try FileManager.default.moveItem(at: tmp, to: dst)
             }
-            ddiProgress = nil
+            ddiProgress = "下载完成"
         } catch {
-            ddiProgress = "下载失败：\(error.localizedDescription)"
+            ddiProgress = "下载失败：\(error.localizedDescription)（如仍连不上，可临时关闭回环 VPN 后重试）"
         }
         vloc_stop()
         started = false

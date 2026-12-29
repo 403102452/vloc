@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		5FE8DE191F4F0BF14ACF7CBD /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BAE3A8C25755F1532CDF5FD /* Engine.swift */; };
+		7C1A9B3E2F4D01826A5E9104 /* Favorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D2B0C4F3A5E12937B6F0215 /* Favorites.swift */; };
 		A74DDC9DDEABDF000E3B1D57 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 204B5BA3AAC377F636FCDFFB /* Updater.swift */; };
 		AAADDF48866BC3EF6FC7995D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446ADD8383AB2E9EEE1ED618 /* ContentView.swift */; };
 		B05FD554118648EE2D8E014A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F4BBCD32258EDBCE6F8FD0BE /* Assets.xcassets */; };
@@ -19,6 +20,7 @@
 
 /* Begin PBXFileReference section */
 		1BAE3A8C25755F1532CDF5FD /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		8D2B0C4F3A5E12937B6F0215 /* Favorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Favorites.swift; sourceTree = "<group>"; };
 		204B5BA3AAC377F636FCDFFB /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		40063EF75ACEE6C4D4CE3238 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		446ADD8383AB2E9EEE1ED618 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -58,6 +60,7 @@
 				F4BBCD32258EDBCE6F8FD0BE /* Assets.xcassets */,
 				446ADD8383AB2E9EEE1ED618 /* ContentView.swift */,
 				1BAE3A8C25755F1532CDF5FD /* Engine.swift */,
+				8D2B0C4F3A5E12937B6F0215 /* Favorites.swift */,
 				40063EF75ACEE6C4D4CE3238 /* Info.plist */,
 				E926E8896E5992513E938677 /* PortResolver.swift */,
 				E0A27AA5569F5D7DFBA20A4F /* SettingsView.swift */,
@@ -181,6 +184,7 @@
 			files = (
 				AAADDF48866BC3EF6FC7995D /* ContentView.swift in Sources */,
 				5FE8DE191F4F0BF14ACF7CBD /* Engine.swift in Sources */,
+				7C1A9B3E2F4D01826A5E9104 /* Favorites.swift in Sources */,
 				F5AB4EBF411F4AF5B1DE733B /* PortResolver.swift in Sources */,
 				FE38496DC496F20F8EA6C893 /* SettingsView.swift in Sources */,
 				A74DDC9DDEABDF000E3B1D57 /* Updater.swift in Sources */,
@@ -226,7 +230,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -240,7 +244,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 0.1.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -330,7 +334,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -350,7 +354,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 0.1.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

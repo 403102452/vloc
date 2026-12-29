@@ -9,13 +9,18 @@ struct ReleaseUpdate: Equatable {
 }
 
 /// 端内极简无线更新管理器：
-/// - 启动静默检测（仅识别真实包含 .ipa 的有效版本，杜绝误报）；
-/// - 一键更新：优先唤起 SideStore 免电脑覆盖升级，未安装时自动回退浏览器直链下载。
+/// - 启动静默检测（支持国内镜像自动回退，仅识别真实包含 .ipa 的有效版本）；
+/// - 避开 SideStore `sidestore://install?url=...VLoc.ipa` 的 Bundle ID 校验 Bug，
+///   改用 SideStore 软件源 (`sidestore://source?url=...`) + 直达 SideStore (`sidestore://`) 一键覆盖升级。
 @MainActor
 final class AppUpdater: ObservableObject {
     static let shared = AppUpdater()
 
     static let sourceJSONURL = "https://raw.githubusercontent.com/FCharles-Wy/vloc/main/source.json"
+    static let sourceJSONMirrors = [
+        "https://ghfast.top/" + sourceJSONURL,
+        sourceJSONURL
+    ]
     static let githubLatestAPI = "https://api.github.com/repos/FCharles-Wy/vloc/releases/latest"
     static let fallbackIPAURL = "https://github.com/FCharles-Wy/vloc/releases/latest/download/VLoc.ipa"
 
@@ -27,7 +32,7 @@ final class AppUpdater: ObservableObject {
     private var didAutoCheck = false
 
     var currentVersion: String {
-        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.1.4"
+        (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0.1.5"
     }
 
     var shouldShowBanner: Bool {
@@ -78,18 +83,25 @@ final class AppUpdater: ObservableObject {
         }
     }
 
-    /// 极简一键更新：优先跳 SideStore 自动重签覆盖，未装 SideStore 则直接下载 IPA
-    func installLatest() {
+    /// 打开 SideStore 进行一键源内覆盖更新（避开 `sidestore://install?url=` 的 Bundle ID 校验 Bug）
+    func openSideStoreForUpdate() {
         let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
-        openScheme("sidestore://install?url=\(Self.encode(ipa))", fallbackURL: ipa)
+        openScheme("sidestore://", fallbackURL: ipa)
     }
 
-    /// 一键订阅自动更新源（未装 SideStore 时自动复制源链接到剪贴板）
+    /// 一键订阅 SideStore 自动更新源（首次操作一次即可，后续在 SideStore 顶部直接点 Update）
     func subscribeAutoUpdate() {
         openScheme(
             "sidestore://source?url=\(Self.encode(Self.sourceJSONURL))",
             fallbackCopy: Self.sourceJSONURL
         )
+    }
+
+    /// 浏览器直接下载最新 IPA（用于非 SideStore 或手动导入签名工具）
+    func downloadIPAInBrowser() {
+        let ipa = availableUpdate?.ipaURL ?? Self.fallbackIPAURL
+        guard let url = URL(string: ipa) else { return }
+        UIApplication.shared.open(url)
     }
 
     // MARK: - 内部请求与版本校验
@@ -100,11 +112,11 @@ final class AppUpdater: ObservableObject {
             guard !ok else { return }
             Task { @MainActor in
                 if let fb = fallbackURL, let fbURL = URL(string: fb) {
-                    self?.checkMessage = "已转为浏览器下载最新版 VLoc.ipa"
+                    self?.checkMessage = "未检测到 SideStore，已转为浏览器下载 VLoc.ipa"
                     UIApplication.shared.open(fbURL)
                 } else if let copy = fallbackCopy {
                     UIPasteboard.general.string = copy
-                    self?.checkMessage = "已复制更新源链接，可粘贴到你的签名工具"
+                    self?.checkMessage = "已复制更新源链接，可粘贴到签名工具"
                 }
             }
         }
@@ -117,30 +129,31 @@ final class AppUpdater: ObservableObject {
     }
 
     private func fetchFromSourceJSON() async -> ReleaseUpdate? {
-        guard let url = URL(string: Self.sourceJSONURL + "?t=\(Int(Date().timeIntervalSince1970 / 300))") else {
-            return nil
-        }
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
-        req.setValue("VLoc/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200,
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let apps = root["apps"] as? [[String: Any]],
-              let app = apps.first
-        else { return nil }
+        let stamp = Int(Date().timeIntervalSince1970 / 300)
+        for base in Self.sourceJSONMirrors {
+            guard let url = URL(string: base + "?t=\(stamp)") else { continue }
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+            req.setValue("VLoc/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let apps = root["apps"] as? [[String: Any]],
+                  let app = apps.first
+            else { continue }
 
-        if let versions = app["versions"] as? [[String: Any]], let latest = versions.first,
-           let ver = latest["version"] as? String,
-           let dl = latest["downloadURL"] as? String,
-           dl.lowercased().hasSuffix(".ipa") {
-            let notes = (latest["localizedDescription"] as? String) ?? ""
-            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
-        }
-        if let ver = app["version"] as? String,
-           let dl = app["downloadURL"] as? String,
-           dl.lowercased().hasSuffix(".ipa") {
-            let notes = (app["versionDescription"] as? String) ?? ""
-            return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
+            if let versions = app["versions"] as? [[String: Any]], let latest = versions.first,
+               let ver = latest["version"] as? String,
+               let dl = latest["downloadURL"] as? String,
+               dl.lowercased().hasSuffix(".ipa") {
+                let notes = (latest["localizedDescription"] as? String) ?? ""
+                return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
+            }
+            if let ver = app["version"] as? String,
+               let dl = app["downloadURL"] as? String,
+               dl.lowercased().hasSuffix(".ipa") {
+                let notes = (app["versionDescription"] as? String) ?? ""
+                return ReleaseUpdate(version: Self.cleanTag(ver), notes: notes, ipaURL: dl)
+            }
         }
         return nil
     }
@@ -157,7 +170,6 @@ final class AppUpdater: ObservableObject {
               let assets = json["assets"] as? [[String: Any]]
         else { return nil }
 
-        // 仅采纳真实包含 .ipa 附件的 Release，防止误报非 iOS 版本
         var matchedIPA: String?
         for a in assets {
             if let name = a["name"] as? String, name.lowercased().hasSuffix(".ipa"),
